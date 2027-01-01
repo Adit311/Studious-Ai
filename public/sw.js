@@ -1,5 +1,5 @@
 /* Studious-Ai service worker — app shell caching + offline support. */
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `studious-ai-${VERSION}`;
 const API_CACHE = `studious-ai-api-${VERSION}`;
 
