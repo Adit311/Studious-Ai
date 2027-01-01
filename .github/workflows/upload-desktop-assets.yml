@@ -1,0 +1,60 @@
+name: Upload desktop release assets
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - trigger-desktop-assets
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install desktop build tools
+        working-directory: desktop
+        run: npm ci
+
+      - name: Copy web assets
+        working-directory: desktop
+        run: npm run copy:web
+
+      - name: Build Linux AppImage and Windows zip
+        working-directory: desktop
+        run: npx electron-builder --linux AppImage --win zip --publish never
+
+      - name: Upload assets to draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          for file in dist/Studious-Ai-1.0.0.AppImage dist/Studious-Ai-1.0.0-win.zip; do
+            name="$(basename "$file")"
+            echo "Uploading $name ($(stat -c%s "$file") bytes)"
+            curl -fL --retry 3 -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              -H "Content-Type: application/octet-stream" \
+              --upload-file "$file" \
+              "https://uploads.github.com/repos/Adit311/Studious-Ai/releases/506542438/assets?name=$name"
+          done
+
+      - name: List uploaded assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/Adit311/Studious-Ai/releases/506542438/assets?per_page=100" \
+            | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{for (const a of JSON.parse(d)) console.log(a.name, a.size, a.digest || '')})"
