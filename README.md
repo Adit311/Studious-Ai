@@ -6,7 +6,9 @@ browser on **phone, tablet, laptop, desktop, and Chromebook**, and can be
 **installed** so it launches like a native app and works offline.
 
 This project is **open source** (MIT): fork it, self-host it, and build your own
-version. You need your own Supabase project for data.
+version. The web/PWA build uses your own Supabase project for meetings and
+notes; the Android APK and desktop shell store meetings/notes locally and do
+not need Supabase.
 
 ## Run it
 
@@ -90,6 +92,16 @@ All desktop builds are unsigned Electron builds; macOS Gatekeeper and Windows
 SmartScreen may warn on first run. For a universal build or signed/notarized
 macOS apps, build from source with `npm run dist` (or use the web/PWA install).
 
+The current source version is **1.0.2**. The
+[desktop release workflow](/.github/workflows/upload-desktop-assets.yml)
+builds Linux/Windows/macOS x64/arm64 and uploads dynamic
+`Studious-Ai-1.0.2.*` assets to the GitHub release for tag `v1.0.2`; it does
+not hardcode a release ID or `1.0.1` asset names. Build/sign the artifacts
+before publishing the tag. The v1.0.1 assets above are the previous published
+build until v1.0.2 is uploaded. The Android v1.0.2 APK needs a rebuild
+(`cd android && ./gradlew assembleDebug`); the v1.0.1 APK remains the published
+debug build until then.
+
 Electron apps bundle Chromium, so they are large. The Linux AppImage and
 Windows zip are portable; no installer is required for the zip.
 
@@ -136,25 +148,57 @@ Studio shows a notice explaining what is unavailable.
   (`cd bot && npm install && npx playwright install chromium`) and
   `MEET_BOT_PROFILE_DIR` (or a `profile_dir` in the join request).
   `STUDIO_BOT_TOKEN` optionally protects transcript imports.
+  `auto_join` is a manual-trigger preference, not a background scheduler: use
+  **Join** or start the Meet bot when the meeting starts. There is no always-on
+  bot process.
 - **Demo.** "Try demo" creates a session with a built-in transcript and runs
   the same summary/Q&A pipeline without audio or API keys. It is the fastest
   way to verify the UI.
 
 Studio data lives on the server (`data/` by default; override with
 `STUDIO_DATA_DIR`): sessions, transcripts, summaries, Q&A history and uploads.
-Deleting a session deletes its audio file and any Meet transcript file. The
-Studio API has no built-in login: run it on localhost or behind your own
-authentication/reverse proxy, because anyone who can reach it can list, read,
-or delete sessions. The static APK/PWA cannot run this
-Node pipeline; use the desktop app with `node server.js` running, a self-hosted
-server, or another server-mode build. Desktop: start `node server.js` in the
-project and keep it running; the desktop shell proxies `/api/studio/*` and
-`/api/health` from its static server to `http://127.0.0.1:3000`
-(override with `STUDIO_API_URL`).
+Deleting a session deletes its audio file and any Meet transcript file.
+`/api/studio` is loopback-only by default: a non-loopback request gets 403
+unless `STUDIO_API_TOKEN` is set and sent as `X-Studio-Token` or
+`Authorization: Bearer ...`. The desktop static server forwards
+`STUDIO_API_TOKEN` to the proxy automatically. Use a long random token and your
+own authentication/reverse proxy for remote access. Meetings/notes use separate
+Supabase (web) or local-storage (native/desktop) endpoints. The static
+APK/PWA cannot run this Node pipeline; use the desktop app with
+`node server.js` running, a self-hosted server, or another server-mode build.
+Desktop: start `node server.js` in the project and keep it running; the
+desktop shell proxies `/api/health` and `/api/studio/*` from its static server
+to `http://127.0.0.1:3000` (override with `STUDIO_API_URL`).
+
+### Data storage, editing, and long transcripts
+
+- **Web/PWA:** meetings and notes are stored in Supabase through the server.
+  Use **Edit**/**Delete** on any item; the server exposes validated
+  `PATCH /api/notes/:id` and `DELETE /api/notes/:id` routes (and matching
+  meeting routes), and the UI updates the local list after saving.
+- **Android APK / desktop shell:** meetings and notes are stored in the
+  browser/profile's `localStorage` and work offline. The same Edit/Delete
+  actions use a local API; no Supabase project is required.
+- **Studio:** sessions, transcripts, summaries, Q&A, and uploads live in
+  `data/sessions.json` plus `data/uploads/` by default (override
+  `STUDIO_DATA_DIR`). Deleting a session removes its audio and Meet transcript.
+- **Long transcripts:** summarization is chunked (12,000 characters per chunk)
+  and merged, so the ending of a long meeting is not dropped by a flat 60k
+  truncation. Q&A uses lexical retrieval for transcripts over 60k characters.
+- **Theme:** Light/Dark/System is stored in `localStorage`
+  (`studious-ai:theme:v1`) and applied before first paint.
 
 ## Releases
 
-The [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
+The current source version is **1.0.2** (`package.json`, `/api/health`, the UI
+footer, and the desktop build). The desktop workflow
+(`.github/workflows/upload-desktop-assets.yml`) builds v1.0.2 and uploads
+dynamic `Studious-Ai-1.0.2.*` assets to the GitHub release for tag `v1.0.2`
+using `gh release upload --clobber`; it no longer hardcodes release ID
+`506582256` or `1.0.1` asset names. Build/sign the artifacts before pushing
+the tag.
+
+The previous [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
 contains:
 
 - `Studious-Ai-1.0.1-debug.apk` — Android phone/tablet debug build (about 3.6 MB).
@@ -163,6 +207,10 @@ contains:
   run `Studious-Ai.exe`.
 - `Studious-Ai-1.0.1-x64-mac.zip` — macOS Intel desktop (about 116 MB).
 - `Studious-Ai-1.0.1-arm64-mac.zip` — macOS Apple Silicon desktop (about 112 MB).
+
+The v1.0.1 Android APK is versionName 1.0.1 / versionCode 2. The current
+`android/app/build.gradle` is versionName 1.0.2 / versionCode 3; build and
+upload a v1.0.2 debug APK separately when releasing.
 
 The source code, MIT license, and issue tracker are in the
 [repository](https://github.com/Adit311/Studious-Ai). Download the source
@@ -208,21 +256,36 @@ edits still need one.
   reload prompt.
 - `public/icons/` — generated PNG/SVG icons (`npm run gen:icons` regenerates).
 - `server.js` — Express API (`/api/meetings`, `/api/notes`, `/api/studio/*`,
-  `/api/health`), static hosting, MIME types, and no-cache headers for
-  `sw.js`/the app shell. Loads a local `.env` when present.
+  `/api/health`), validated meeting/note PATCH and DELETE routes, a
+  loopback-only Studio guard with optional `STUDIO_API_TOKEN`, startup
+  reconciliation of stale Meet bot statuses, static hosting, MIME types, and
+  no-cache headers for `sw.js`/the app shell. Loads a local `.env` when present.
 - `lib/store.js`, `lib/transcribe.js`, `lib/llm.js`, `lib/studio.js` —
-  session/audio storage, Groq or local transcription, summary/Q&A/question
-  generation with deterministic fallbacks, and request orchestration.
+  session/audio storage, Groq or local transcription, chunked/merged summaries,
+  grounded Q&A with long-transcript retrieval, question generation with
+  deterministic fallbacks, and request orchestration.
 - `bot/google-meet-bot.js` + `bot/README.md` — Playwright Meet bot with a
   persistent profile, muted mic/camera, caption capture, transcript save and
   optional server upload.
 - `test/studio.test.js` — API integration tests using mock transcription and
   the fallback LLM (demo, upload/playback, grounded Q&A, delete, validation).
+- `test/llm.test.js` — chunk-boundary tests proving long transcripts are split
+  without losing text.
+- `desktop/static-server.js` — dependency-free static server with HTTP Range
+  support (206/416/Accept-Ranges) and optional API proxying.
 
 ## Notes
 
 - iOS only supports installation via Safari's Add to Home Screen; the app
   detects iOS and shows the steps.
+- `auto_join` is a manual-trigger preference. There is no background scheduler
+  or always-on Meet bot process.
+- `/api/studio` is loopback-only by default. Set `STUDIO_API_TOKEN` for remote
+  or proxy access and send it as `X-Studio-Token` or a Bearer token.
+- Long transcripts are chunked/merged for summarization; Q&A retrieves relevant
+  sections instead of using a flat transcript cap.
+- The Light/Dark/System theme is persisted in `localStorage` and applied before
+  first paint.
 - The service worker requires a secure context. Plain `http://` on a LAN IP
   will not support installation/offline caching.
 

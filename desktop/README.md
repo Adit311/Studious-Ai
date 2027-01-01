@@ -32,12 +32,13 @@ npx electron-builder --mac zip
 npx electron-builder --mac dmg
 ```
 
-The release build used for v1.0.1 is `Studious-Ai-1.0.1.AppImage` (Linux),
-`Studious-Ai-1.0.1-win.zip` (Windows), `Studious-Ai-1.0.1-x64-mac.zip`
-(macOS Intel), and `Studious-Ai-1.0.1-arm64-mac.zip` (macOS Apple Silicon).
-All include `static-server.js` and the latest `../public` assets (run
-`npm run copy:web` after changing the UI). The release workflow builds and
-uploads all four; build a single platform with the commands above.
+The release workflow builds and uploads v1.0.2 with dynamic
+`Studious-Ai-1.0.2.*` names; the previous v1.0.1 build used
+`Studious-Ai-1.0.1.AppImage`, `Studious-Ai-1.0.1-win.zip`,
+`Studious-Ai-1.0.1-x64-mac.zip`, and `Studious-Ai-1.0.1-arm64-mac.zip`. All
+include `static-server.js` and the latest `../public` assets (run
+`npm run copy:web` after changing the UI). The workflow builds and uploads the
+v1.0.2 assets; build a single platform with the commands above.
 
 Run the automated offline/reload test:
 
@@ -61,8 +62,10 @@ npm start        # http://localhost:3000
 Keep the desktop app running; its static server proxies `/api/studio/*` and
 `/api/health` to `http://127.0.0.1:3000`. Override the API URL with
 `STUDIO_API_URL` before starting the desktop app, e.g.
-`STUDIO_API_URL=http://127.0.0.1:3000 npm start`. Without that server, the
-Studio badge shows "server off" and meetings/notes still work.
+`STUDIO_API_URL=http://127.0.0.1:3000 npm start`. If the server is not on
+loopback, set `STUDIO_API_TOKEN` (and have the server require it); the desktop
+static server forwards it as `X-Studio-Token`. Without the server, the Studio
+badge shows "server off" and meetings/notes still work.
 
 The Meet bot additionally needs `bot/node_modules` plus Chromium
 (`cd bot && npm install && npx playwright install chromium`) and a signed-in
@@ -73,9 +76,12 @@ profile in `MEET_BOT_PROFILE_DIR`. See `../bot/README.md`.
 - Meetings and notes are stored locally on that machine/profile. There is no
   cloud sync, backup, or migration to the Android APK or web app.
 - The Android APK and the web/PWA app are separate data stores.
-- The desktop app includes the app shell and assets; meetings/notes do not need
-  a server or Supabase project. Studio does need the Node server described
-  above (or a self-hosted Studio API via `STUDIO_API_URL`).
+- The desktop app includes the app shell and assets; meetings/notes are local
+  (the preload exposes a non-web Capacitor platform flag) and do not need a
+  server or Supabase project. Studio does need the Node server described
+  above (or a self-hosted Studio API via `STUDIO_API_URL`); the desktop shell
+  proxies `/api/health` and `/api/studio/*` and forwards `STUDIO_API_TOKEN`
+  when set.
 - To use cloud data, use the web/PWA app with Supabase configured.
 
 ## Project files

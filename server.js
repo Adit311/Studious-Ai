@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const https = require('https');
@@ -39,9 +40,15 @@ const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const INDEX_HTML = path.join(PUBLIC_DIR, 'index.html');
 const STUDIO_DATA_DIR = process.env.STUDIO_DATA_DIR || path.join(__dirname, 'data');
-const BOT_SCRIPT = path.join(__dirname, '..', 'bot', 'google-meet-bot.js');
+const BOT_SCRIPT = path.join(__dirname, 'bot', 'google-meet-bot.js');
+const APP_VERSION = require('./package.json').version;
+const STUDIO_API_TOKEN = process.env.STUDIO_API_TOKEN || '';
 
 const studio = require('./lib/studio');
+const reconciledBots = studio.reconcileBotStates();
+if (reconciledBots > 0) {
+  console.log(`🔁 Reconciled ${reconciledBots} stale bot status(es) after server startup.`);
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_KEY;
@@ -137,7 +144,6 @@ function asArray(value) {
 app.get('/api/meetings', async (req, res) => {
   try {
     const params = new URLSearchParams({
-      auto_join: 'eq.true',
       order: 'meeting_time.asc',
     });
     const meetings = await supabaseRequest(`/rest/v1/meeting_preferences?${params}`);
@@ -171,13 +177,60 @@ app.post('/api/meetings', async (req, res) => {
   }
 });
 
+function meetingPatchFromBody(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return { error: 'Expected a JSON object' };
+  }
+
+  const allowed = new Set(['title', 'meeting_time', 'meeting_url', 'auto_join']);
+  const unexpected = Object.keys(body).find((key) => !allowed.has(key));
+  if (unexpected) return { error: `Unexpected field: ${unexpected}` };
+
+  const patch = {};
+  const has = (key) => Object.prototype.hasOwnProperty.call(body, key);
+
+  if (has('title')) {
+    if (typeof body.title !== 'string' || !body.title.trim()) {
+      return { error: 'title cannot be empty' };
+    }
+    patch.title = body.title.trim();
+  }
+  if (has('meeting_time')) {
+    if (typeof body.meeting_time !== 'string' || Number.isNaN(Date.parse(body.meeting_time))) {
+      return { error: 'meeting_time must be an ISO date string' };
+    }
+    patch.meeting_time = body.meeting_time;
+  }
+  if (has('meeting_url')) {
+    if (
+      body.meeting_url !== null &&
+      body.meeting_url !== undefined &&
+      (typeof body.meeting_url !== 'string' || !body.meeting_url.trim())
+    ) {
+      return { error: 'meeting_url must be a string or null' };
+    }
+    patch.meeting_url = body.meeting_url ? body.meeting_url : null;
+  }
+  if (has('auto_join')) {
+    if (typeof body.auto_join !== 'boolean') return { error: 'auto_join must be a boolean' };
+    patch.auto_join = body.auto_join;
+  }
+
+  if (Object.keys(patch).length === 0) {
+    return { error: 'No updatable fields provided' };
+  }
+  return { patch };
+}
+
 app.patch('/api/meetings/:id', async (req, res) => {
   try {
     if (!req.params.id) return res.status(400).json({ error: 'Missing meeting id' });
+    const result = meetingPatchFromBody(req.body);
+    if (result.error) return res.status(400).json({ error: result.error });
     const updated = await supabaseRequest(
       `/rest/v1/meeting_preferences?id=eq.${encodeURIComponent(req.params.id)}`,
       'PATCH',
-      JSON.stringify(req.body),
+      JSON.stringify(result.patch),
       RETURN_REPRESENTATION
     );
     const rows = asArray(updated);
@@ -237,9 +290,104 @@ app.post('/api/notes', async (req, res) => {
   }
 });
 
+app.patch('/api/notes/:id', async (req, res) => {
+  try {
+    if (!req.params.id) return res.status(400).json({ error: 'Missing note id' });
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ error: 'Expected a JSON object' });
+    }
+
+    const patch = {};
+    const allowed = new Set(['content', 'meeting_id']);
+    const unexpected = Object.keys(req.body).find((key) => !allowed.has(key));
+    if (unexpected) return res.status(400).json({ error: `Unexpected field: ${unexpected}` });
+
+    if (Object.prototype.hasOwnProperty.call(req.body, 'content')) {
+      const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
+      if (!content) return res.status(400).json({ error: 'content cannot be empty' });
+      patch.content = content;
+    }
+    if (Object.prototype.hasOwnProperty.call(req.body, 'meeting_id')) {
+      if (req.body.meeting_id !== null && req.body.meeting_id !== undefined &&
+          (typeof req.body.meeting_id !== 'string' || !req.body.meeting_id.trim())) {
+        return res.status(400).json({ error: 'meeting_id must be a string or null' });
+      }
+      patch.meeting_id = req.body.meeting_id ? req.body.meeting_id : null;
+    }
+    if (Object.keys(patch).length === 0) {
+      return res.status(400).json({ error: 'No updatable fields provided' });
+    }
+
+    const updated = await supabaseRequest(
+      `/rest/v1/meeting_notes?id=eq.${encodeURIComponent(req.params.id)}`,
+      'PATCH',
+      JSON.stringify(patch),
+      RETURN_REPRESENTATION
+    );
+    const rows = asArray(updated);
+    res.json(rows[0] || {});
+  } catch (error) {
+    handleSupabaseError(res, error);
+  }
+});
+
+app.delete('/api/notes/:id', async (req, res) => {
+  try {
+    if (!req.params.id) return res.status(400).json({ error: 'Missing note id' });
+    await supabaseRequest(
+      `/rest/v1/meeting_notes?id=eq.${encodeURIComponent(req.params.id)}`,
+      'DELETE'
+    );
+    res.json({ success: true });
+  } catch (error) {
+    handleSupabaseError(res, error);
+  }
+});
+
 /* ---------------------------------- Studio --------------------------------- */
 
 const activeBots = new Map();
+
+function isLoopbackAddress(address) {
+  if (!address) return false;
+  const value = String(address).toLowerCase();
+  return (
+    value === '::1' ||
+    value === '::ffff:127.0.0.1' ||
+    value === '127.0.0.1' ||
+    value === '0:0:0:0:0:0:0:1'
+  );
+}
+
+function safeTokenEquals(provided, expected) {
+  const a = Buffer.from(String(provided || ''));
+  const b = Buffer.from(String(expected || ''));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+// Studio data is sensitive and has no user login. Keep it loopback-only by
+// default. Set STUDIO_API_TOKEN and call from a trusted proxy/client when remote
+// access is genuinely required. The browser UI uses the desktop/proxy localhost
+// path, so existing local flows keep working.
+function requireStudioAccess(req, res, next) {
+  if (isLoopbackAddress(req.socket.remoteAddress)) return next();
+
+  const headerToken =
+    req.get('x-studio-token') ||
+    (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+
+  if (STUDIO_API_TOKEN && safeTokenEquals(headerToken, STUDIO_API_TOKEN)) {
+    return next();
+  }
+
+  return res.status(403).json({
+    error:
+      'Studio API is localhost-only. Set STUDIO_API_TOKEN and use an authorized proxy/client for remote access.',
+  });
+}
+
+app.use('/api/studio', requireStudioAccess);
 
 function studioError(res, error) {
   const status = Number(error && error.status) || 500;
@@ -259,7 +407,7 @@ function isGoogleMeetUrl(value) {
 }
 
 function botDependenciesReady() {
-  return fs.existsSync(path.join(__dirname, '..', 'bot', 'node_modules', 'playwright'));
+  return fs.existsSync(path.join(__dirname, 'bot', 'node_modules', 'playwright'));
 }
 
 app.get('/api/studio/sessions', (req, res) => {
@@ -489,7 +637,7 @@ app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
     pwa: true,
-    version: '1.0.0',
+    version: APP_VERSION,
     supabase: Boolean(SUPABASE_URL && SUPABASE_KEY),
     studio: true,
   });

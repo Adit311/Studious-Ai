@@ -6,10 +6,12 @@ const path = require('path');
 // running on 127.0.0.1:3000, proxy /api/health and /api/studio/* to it so the
 // Studio UI works inside the desktop app without bundling Node/Express there.
 const API_URL = process.env.STUDIO_API_URL || 'http://127.0.0.1:3000';
+const API_TOKEN = process.env.STUDIO_API_TOKEN || '';
 
 function proxyApi(req, res) {
   const target = new URL(req.url, API_URL);
   const headers = { ...req.headers, host: target.host };
+  if (API_TOKEN) headers['x-studio-token'] = API_TOKEN;
   delete headers.connection;
 
   const proxy = http.request(
@@ -58,6 +60,104 @@ const MIME = {
   '.mp3': 'audio/mpeg',
 };
 
+function parseByteRange(rangeHeader, size) {
+  const match = /^bytes=(.+)$/i.exec(String(rangeHeader || '').trim());
+  if (!match) return null;
+
+  const first = match[1].split(',')[0].trim();
+  const parts = first.split('-');
+  if (parts.length !== 2) return null;
+
+  let start = parts[0] === '' ? null : Number(parts[0]);
+  let end = parts[1] === '' ? null : Number(parts[1]);
+  if (
+    (start === null && end === null) ||
+    (start !== null && !Number.isFinite(start)) ||
+    (end !== null && !Number.isFinite(end))
+  ) {
+    return null;
+  }
+  if (size <= 0) return { invalid: true };
+
+  if (start === null) {
+    if (end <= 0) return { invalid: true };
+    start = Math.max(0, size - end);
+  } else if (end === null || end < start) {
+    end = size - 1;
+  }
+
+  if (start >= size) return { invalid: true };
+  start = Math.max(0, Math.min(start, size - 1));
+  end = Math.max(start, Math.min(end, size - 1));
+  if (start > end) return { invalid: true };
+  return { start, end };
+}
+
+function sendFile(req, res, filePath, contentType, cacheControl) {
+  fs.stat(filePath, (statError, stats) => {
+    if (statError) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+      return;
+    }
+
+    if (stats.isDirectory()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+      return;
+    }
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { Allow: 'GET, HEAD' });
+      res.end();
+      return;
+    }
+
+    const baseHeaders = {
+      'Content-Type': contentType,
+      'Cache-Control': cacheControl,
+      'X-Content-Type-Options': 'nosniff',
+      'Accept-Ranges': 'bytes',
+    };
+    const range = req.headers.range ? parseByteRange(req.headers.range, stats.size) : null;
+
+    if (range && range.invalid) {
+      res.writeHead(416, {
+        ...baseHeaders,
+        'Content-Range': `bytes */${stats.size}`,
+        'Content-Length': '0',
+      });
+      res.end();
+      return;
+    }
+
+    if (range) {
+      res.writeHead(206, {
+        ...baseHeaders,
+        'Content-Range': `bytes ${range.start}-${range.end}/${stats.size}`,
+        'Content-Length': String(range.end - range.start + 1),
+      });
+      if (req.method === 'HEAD') {
+        res.end();
+        return;
+      }
+      fs.createReadStream(filePath, { start: range.start, end: range.end })
+        .on('error', () => res.destroy())
+        .pipe(res);
+      return;
+    }
+
+    res.writeHead(200, { ...baseHeaders, 'Content-Length': String(stats.size) });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    fs.createReadStream(filePath)
+      .on('error', () => res.destroy())
+      .pipe(res);
+  });
+}
+
 function createStaticServer(publicDir, baseOrigin) {
   return http.createServer((req, res) => {
     let pathname;
@@ -83,24 +183,20 @@ function createStaticServer(publicDir, baseOrigin) {
       return;
     }
 
-    fs.readFile(filePath, (error, data) => {
-      if (error) {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        res.end('Not found');
-        return;
-      }
+    const ext = path.extname(filePath).toLowerCase();
+    const isHtml = ext === '.html' || pathname === '/index.html';
+    const cacheControl =
+      isHtml || pathname.endsWith('/sw.js')
+        ? 'no-store'
+        : 'public, max-age=0, must-revalidate';
 
-      const ext = path.extname(filePath).toLowerCase();
-      const isHtml = ext === '.html' || pathname === '/index.html';
-      res.writeHead(200, {
-        'Content-Type': MIME[ext] || 'application/octet-stream',
-        'Cache-Control': isHtml || pathname.endsWith('/sw.js')
-          ? 'no-store'
-          : 'public, max-age=0, must-revalidate',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      res.end(data);
-    });
+    sendFile(
+      req,
+      res,
+      filePath,
+      MIME[ext] || 'application/octet-stream',
+      cacheControl
+    );
   });
 }
 

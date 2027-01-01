@@ -11,6 +11,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Studious-Ai" />
+  <script>
+    // Apply the saved theme before first paint to avoid a light/dark flash.
+    (() => {
+      try {
+        const theme = localStorage.getItem('studious-ai:theme:v1');
+        document.documentElement.dataset.theme =
+          theme === 'light' || theme === 'dark' ? theme : 'system';
+      } catch (error) {
+        document.documentElement.dataset.theme = 'system';
+      }
+    })();
+  </script>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
@@ -37,8 +49,21 @@
       --shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
     }
 
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f1f5f9;
+      --bg-glow: #e2e8f0;
+      --card: rgba(15, 23, 42, 0.035);
+      --card-hover: rgba(15, 23, 42, 0.06);
+      --text: #0f172a;
+      --muted: #55617a;
+      --border: rgba(15, 23, 42, 0.1);
+      --field: #ffffff;
+      --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
+    }
+
     @media (prefers-color-scheme: light) {
-      :root {
+      :root:not([data-theme="dark"]):not([data-theme="light"]) {
         color-scheme: light;
         --bg: #f1f5f9;
         --bg-glow: #e2e8f0;
@@ -171,6 +196,42 @@
     .pill.offline .dot {
       background: var(--warn);
       box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
+    }
+
+    .theme-select {
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--field);
+      color: var(--text);
+      padding: 6px 26px 6px 10px;
+      min-height: 34px;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .theme-select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        flex-wrap: wrap;
+        row-gap: 8px;
+      }
+
+      .brand {
+        flex: 1 1 auto;
+      }
+
+      .topbar-actions {
+        width: 100%;
+        margin-left: 0;
+        justify-content: flex-start;
+      }
     }
 
     /* ---------------------------------- banners -------------------------------- */
@@ -797,6 +858,11 @@
       </div>
 
       <div class="topbar-actions">
+        <select id="themeSelect" class="theme-select" aria-label="Color theme">
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+          <option value="system">System</option>
+        </select>
         <span id="netStatus" class="pill"><span class="dot"></span><span id="netText">Online</span></span>
         <button id="installBtn" class="btn btn-primary btn-small hidden" type="button">Install app</button>
       </div>
@@ -816,6 +882,7 @@
         <div class="card-head">
           <h2 id="meetingsHeading">Meetings</h2>
           <span id="meetingCount" class="count">0</span>
+          <span id="meetingsData" class="badge">Local</span>
           <span class="spacer"></span>
           <button id="toggleMeetingForm" class="btn btn-ghost btn-small" type="button" aria-expanded="false" aria-controls="meetingForm">
             + Add meeting
@@ -839,11 +906,14 @@
           </div>
           <label class="check" for="autoJoin">
             <input id="autoJoin" name="auto_join" type="checkbox" />
-            Auto-join when the meeting starts
+            Auto-join preference (manual trigger only — no background bot)
           </label>
+          <p class="muted small" style="margin: 0; padding: 0 2px">
+            There is no background scheduler. Use <strong>Join</strong> or start the Meet bot when the meeting begins.
+          </p>
           <div class="form-actions">
             <button id="cancelMeeting" class="btn btn-ghost btn-small" type="button">Cancel</button>
-            <button class="btn btn-primary btn-small" type="submit">Add meeting</button>
+            <button id="meetingSubmit" class="btn btn-primary btn-small" type="submit">Add meeting</button>
           </div>
         </form>
 
@@ -856,6 +926,7 @@
         <div class="card-head">
           <h2 id="notesHeading">Notes</h2>
           <span id="noteCount" class="count">0</span>
+          <span id="notesData" class="badge">Local</span>
           <span class="spacer"></span>
           <select id="noteMeeting" aria-label="Filter notes by meeting" style="max-width: 210px">
             <option value="">All meetings / general</option>
@@ -868,7 +939,8 @@
             <textarea id="noteContent" name="content" required maxlength="4000" placeholder="Type your notes…"></textarea>
           </div>
           <div class="form-actions">
-            <button class="btn btn-primary btn-small" type="submit">Add note</button>
+            <button id="noteSubmit" class="btn btn-primary btn-small" type="submit">Add note</button>
+            <button id="cancelNote" class="btn btn-ghost btn-small" type="button" hidden>Cancel</button>
           </div>
         </form>
 
@@ -880,6 +952,7 @@
       <section class="card" id="studioCard" aria-labelledby="studioHeading">
         <div class="card-head">
           <h2 id="studioHeading">Studio <span id="studioMode" class="badge">checking server</span></h2>
+          <span id="studioData" class="badge">Server data</span>
           <span class="spacer"></span>
           <button id="studioRefresh" class="btn btn-ghost btn-small" type="button">Refresh</button>
         </div>
@@ -889,6 +962,7 @@
           <code>node server.js</code> next to the app (or run it from the project) and reload. With the static
           APK/PWA, Studio is unavailable without a server; meetings and notes keep working offline.
         </p>
+        <p id="studioDataDetail" class="muted small"></p>
 
         <div class="studio-grid">
           <div class="studio-pane">
@@ -947,7 +1021,9 @@
           <div class="studio-actions">
             <button id="studioTranscribe" class="btn btn-ghost btn-small" type="button" hidden>Transcribe</button>
             <button id="studioSummarize" class="btn btn-ghost btn-small" type="button" hidden>Summarize</button>
+            <button id="studioRegenSummary" class="btn btn-ghost btn-small" type="button" hidden>Regenerate summary</button>
             <button id="studioQuestions" class="btn btn-ghost btn-small" type="button" hidden>Questions</button>
+            <button id="studioRegenQuestions" class="btn btn-ghost btn-small" type="button" hidden>Regenerate questions</button>
             <button id="studioJoin" class="btn btn-primary btn-small" type="button" hidden>Join with Meet bot</button>
             <button id="studioStopBot" class="btn btn-ghost btn-small" type="button" hidden>Stop bot</button>
             <button id="studioUpload" class="btn btn-ghost btn-small" type="button" hidden>Upload audio</button>
@@ -999,7 +1075,7 @@
     </main>
 
     <footer class="footer">
-      <span>Studious-Ai v1.0.1</span>
+      <span>Studious-Ai v1.0.2</span>
       <span>
         Installed app? Open it from your home screen / app launcher and it works offline.
       </span>
@@ -1048,6 +1124,8 @@
         autoJoin: $('#autoJoin'),
         toggleMeetingForm: $('#toggleMeetingForm'),
         cancelMeeting: $('#cancelMeeting'),
+        meetingSubmit: $('#meetingSubmit'),
+        meetingsData: $('#meetingsData'),
         noteList: $('#noteList'),
         noteEmpty: $('#noteEmpty'),
         noteError: $('#noteError'),
@@ -1055,6 +1133,9 @@
         noteForm: $('#noteForm'),
         noteContent: $('#noteContent'),
         noteMeeting: $('#noteMeeting'),
+        noteSubmit: $('#noteSubmit'),
+        cancelNote: $('#cancelNote'),
+        notesData: $('#notesData'),
         toast: $('#toast'),
         installModal: $('#installModal'),
         installModalBody: $('#installModalBody'),
@@ -1069,11 +1150,59 @@
         registration: null,
         reloadPending: false,
         toastTimer: null,
+        editingMeetingId: null,
+        editingNoteId: null,
       };
 
       const isNative = Boolean(
         window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web'
       );
+
+      const THEME_KEY = 'studious-ai:theme:v1';
+
+      function storedTheme() {
+        try {
+          const theme = localStorage.getItem(THEME_KEY);
+          return theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'system';
+        } catch {
+          return 'system';
+        }
+      }
+
+      function applyTheme(mode, persist = true) {
+        const next = mode === 'light' || mode === 'dark' ? mode : 'system';
+        document.documentElement.dataset.theme = next;
+        const select = $('#themeSelect');
+        if (select) select.value = next;
+        if (persist) {
+          try {
+            localStorage.setItem(THEME_KEY, next);
+          } catch {
+            /* Private mode/quota: the active theme still applies for this page. */
+          }
+        }
+      }
+
+      const themeSelect = $('#themeSelect');
+      if (themeSelect) {
+        themeSelect.value = storedTheme();
+        themeSelect.addEventListener('change', () => applyTheme(themeSelect.value, true));
+      }
+      applyTheme(storedTheme(), false);
+
+      function updateDataPlane() {
+        const local = isNative;
+        const label = local ? 'Local · offline' : 'Server · Supabase';
+        const title = local
+          ? 'Meetings/notes are stored in this device/browser localStorage and work offline.'
+          : 'Meetings/notes are stored in Supabase through the app server.';
+        el.meetingsData.textContent = label;
+        el.notesData.textContent = label;
+        el.meetingsData.title = title;
+        el.notesData.title = title;
+      }
+
+      updateDataPlane();
 
       /* --------------------------------- helpers -------------------------------- */
 
@@ -1234,6 +1363,27 @@
         }
 
         const match = path.match(/^\/api\/(meetings|notes)\/([^/]+)$/);
+        if (match && method === 'PATCH') {
+          let body;
+          try {
+            body = JSON.parse(options.body || '{}');
+          } catch {
+            throw new Error('Invalid request body');
+          }
+          const id = decodeURIComponent(match[2]);
+          const key = match[1];
+          const index = store[key].findIndex((item) => String(item.id) === id);
+          if (index === -1) throw new Error('Not found');
+          const updated = {
+            ...store[key][index],
+            ...body,
+            id: store[key][index].id,
+            created_at: store[key][index].created_at,
+          };
+          store[key][index] = updated;
+          writeLocalStore(store);
+          return updated;
+        }
         if (match && method === 'DELETE') {
           const id = decodeURIComponent(match[2]);
           const key = match[1];
@@ -1314,6 +1464,76 @@
           : '';
       }
 
+      function toLocalInputValue(value) {
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        const offset = date.getTimezoneOffset();
+        return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+      }
+
+      function resetMeetingForm() {
+        state.editingMeetingId = null;
+        el.meetingForm.reset();
+        el.meetingForm.hidden = true;
+        el.toggleMeetingForm.setAttribute('aria-expanded', 'false');
+        el.meetingSubmit.textContent = 'Add meeting';
+      }
+
+      function startMeetingEdit(meeting) {
+        state.editingMeetingId = meeting.id;
+        el.meetingForm.hidden = false;
+        el.toggleMeetingForm.setAttribute('aria-expanded', 'true');
+        el.meetingTitle.value = meeting.title || '';
+        el.meetingTime.value = toLocalInputValue(meeting.meeting_time);
+        el.meetingUrl.value = meeting.meeting_url || '';
+        el.autoJoin.checked = Boolean(meeting.auto_join);
+        el.meetingSubmit.textContent = 'Save changes';
+        el.meetingTitle.focus();
+      }
+
+      async function deleteMeeting(meeting) {
+        if (!window.confirm(`Delete "${meeting.title || 'this meeting'}"? This cannot be undone.`)) return;
+        try {
+          await api(`/api/meetings/${encodeURIComponent(meeting.id)}`, { method: 'DELETE' });
+          if (state.editingMeetingId === meeting.id) resetMeetingForm();
+          await loadMeetings();
+          await loadNotes();
+          toast('Meeting deleted', 'success');
+        } catch (error) {
+          el.meetingError.textContent = error.message;
+          el.meetingError.hidden = false;
+        }
+      }
+
+      function resetNoteForm() {
+        state.editingNoteId = null;
+        el.noteForm.reset();
+        el.noteSubmit.textContent = 'Add note';
+        el.cancelNote.hidden = true;
+      }
+
+      function startNoteEdit(note) {
+        state.editingNoteId = note.id;
+        el.noteContent.value = note.content || '';
+        el.noteSubmit.textContent = 'Save changes';
+        el.cancelNote.hidden = false;
+        el.noteForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.noteContent.focus();
+      }
+
+      async function deleteNote(note) {
+        if (!window.confirm(`Delete this note? This cannot be undone.`)) return;
+        try {
+          await api(`/api/notes/${encodeURIComponent(note.id)}`, { method: 'DELETE' });
+          if (state.editingNoteId === note.id) resetNoteForm();
+          await loadNotes();
+          toast('Note deleted', 'success');
+        } catch (error) {
+          el.noteError.textContent = error.message;
+          el.noteError.hidden = false;
+        }
+      }
+
       function renderMeetings() {
         el.meetingCount.textContent = String(state.meetings.length);
         el.meetingEmpty.hidden = state.meetings.length > 0;
@@ -1338,7 +1558,9 @@
 
           const meta = [
             h('span', { text: formatDateTime(meeting.meeting_time) }),
-            meeting.auto_join ? h('span', { class: 'badge', text: 'Auto-join' }) : null,
+            meeting.auto_join
+              ? h('span', { class: 'badge', text: 'Auto-join (manual)' })
+              : null,
             timeUntil(meeting.meeting_time) ? h('span', { text: timeUntil(meeting.meeting_time) }) : null,
           ].filter(Boolean);
 
@@ -1358,6 +1580,22 @@
               )
             );
           }
+          actions.push(
+            h('button', {
+              type: 'button',
+              class: 'btn btn-ghost btn-small',
+              text: 'Edit',
+              onclick: () => startMeetingEdit(meeting),
+            })
+          );
+          actions.push(
+            h('button', {
+              type: 'button',
+              class: 'btn btn-ghost btn-small',
+              text: 'Delete',
+              onclick: () => deleteMeeting(meeting),
+            })
+          );
 
           el.meetingList.append(
             h('li', { class: 'item' },
@@ -1391,6 +1629,20 @@
                   meeting ? h('span', { text: meeting.title || 'Meeting' }) : h('span', { text: 'General' }),
                   note.created_at ? h('span', { text: relativeTime(note.created_at) }) : null
                 )
+              ),
+              h('div', { class: 'item-actions' },
+                h('button', {
+                  type: 'button',
+                  class: 'btn btn-ghost btn-small',
+                  text: 'Edit',
+                  onclick: () => startNoteEdit(note),
+                }),
+                h('button', {
+                  type: 'button',
+                  class: 'btn btn-ghost btn-small',
+                  text: 'Delete',
+                  onclick: () => deleteNote(note),
+                })
               )
             )
           );
@@ -1400,33 +1652,31 @@
       /* -------------------------------- actions -------------------------------- */
 
       el.toggleMeetingForm.addEventListener('click', () => {
-        const hidden = el.meetingForm.hidden;
-        el.meetingForm.hidden = !hidden;
-        el.toggleMeetingForm.setAttribute('aria-expanded', String(hidden));
-        if (hidden) {
+        if (el.meetingForm.hidden) {
+          if (state.editingMeetingId) {
+            state.editingMeetingId = null;
+            el.meetingSubmit.textContent = 'Add meeting';
+          }
           // Default to the next half hour, local time.
           const next = new Date(Date.now() + 30 * 60 * 1000);
           next.setSeconds(0, 0);
-          const offset = next.getTimezoneOffset();
-          const local = new Date(next.getTime() - offset * 60000)
-            .toISOString()
-            .slice(0, 16);
-          el.meetingTime.value = local;
+          el.meetingTime.value = toLocalInputValue(next.toISOString());
+          el.meetingForm.hidden = false;
+          el.toggleMeetingForm.setAttribute('aria-expanded', 'true');
           el.meetingTitle.focus();
+        } else {
+          resetMeetingForm();
         }
       });
 
-      el.cancelMeeting.addEventListener('click', () => {
-        el.meetingForm.reset();
-        el.meetingForm.hidden = true;
-        el.toggleMeetingForm.setAttribute('aria-expanded', 'false');
-      });
+      el.cancelMeeting.addEventListener('click', resetMeetingForm);
 
       el.meetingForm.addEventListener('submit', async (event) => {
         event.preventDefault();
         const submit = el.meetingForm.querySelector('button[type="submit"]');
         submit.disabled = true;
         el.meetingError.hidden = true;
+        const isEditing = Boolean(state.editingMeetingId);
         try {
           const payload = {
             title: el.meetingTitle.value.trim(),
@@ -1434,15 +1684,22 @@
             auto_join: el.autoJoin.checked,
           };
           const url = el.meetingUrl.value.trim();
-          if (url) payload.meeting_url = url;
 
-          await api('/api/meetings', { method: 'POST', body: JSON.stringify(payload) });
-          el.meetingForm.reset();
-          el.meetingForm.hidden = true;
-          el.toggleMeetingForm.setAttribute('aria-expanded', 'false');
+          if (isEditing) {
+            await api(`/api/meetings/${encodeURIComponent(state.editingMeetingId)}`, {
+              method: 'PATCH',
+              body: JSON.stringify({ ...payload, meeting_url: url || null }),
+            });
+            toast('Meeting updated', 'success');
+          } else {
+            if (url) payload.meeting_url = url;
+            await api('/api/meetings', { method: 'POST', body: JSON.stringify(payload) });
+            toast('Meeting added', 'success');
+          }
+
+          resetMeetingForm();
           await loadMeetings();
           await loadNotes();
-          toast('Meeting added', 'success');
         } catch (error) {
           el.meetingError.textContent = error.message;
           el.meetingError.hidden = false;
@@ -1456,15 +1713,25 @@
         const submit = el.noteForm.querySelector('button[type="submit"]');
         submit.disabled = true;
         el.noteError.hidden = true;
+        const isEditing = Boolean(state.editingNoteId);
         try {
           const payload = { content: el.noteContent.value.trim() };
-          const meetingId = el.noteMeeting.value;
-          if (meetingId) payload.meeting_id = meetingId;
 
-          await api('/api/notes', { method: 'POST', body: JSON.stringify(payload) });
-          el.noteForm.reset();
+          if (isEditing) {
+            await api(`/api/notes/${encodeURIComponent(state.editingNoteId)}`, {
+              method: 'PATCH',
+              body: JSON.stringify(payload),
+            });
+            toast('Note updated', 'success');
+          } else {
+            const meetingId = el.noteMeeting.value;
+            if (meetingId) payload.meeting_id = meetingId;
+            await api('/api/notes', { method: 'POST', body: JSON.stringify(payload) });
+            toast('Note saved', 'success');
+          }
+
+          resetNoteForm();
           await loadNotes();
-          toast('Note saved', 'success');
         } catch (error) {
           el.noteError.textContent = error.message;
           el.noteError.hidden = false;
@@ -1473,6 +1740,7 @@
         }
       });
 
+      el.cancelNote.addEventListener('click', resetNoteForm);
       el.noteMeeting.addEventListener('change', renderNotes);
 
       /* -------------------------------- network -------------------------------- */
@@ -1680,6 +1948,7 @@
 
       setupServiceWorker();
       updateNetworkStatus();
+      updateDataPlane();
       refresh();
     })();
   </script>
@@ -1696,13 +1965,17 @@
 
       const $ = (id) => document.getElementById(id);
       const TERMINAL = new Set(['ready', 'error']);
+      const POLL_MAX_MS = 10 * 60 * 1000;
+      const nativeMode = Boolean(
+        window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web'
+      );
 
       const state = {
         available: false,
         sessions: [],
         current: null,
         pollTimer: null,
-        transcribedAt: 0,
+        pollStartedAt: 0,
         recording: false,
         recorder: null,
         chunks: [],
@@ -1710,6 +1983,23 @@
         recordStartedAt: 0,
         recordTimer: null,
       };
+
+      const studioDataBadge = $('studioData');
+      const studioDataDetail = $('studioDataDetail');
+
+      function updateStudioDataPlane(available) {
+        if (studioDataBadge) {
+          studioDataBadge.textContent = available ? 'Server data' : 'Studio offline';
+        }
+        if (studioDataDetail) {
+          const base = nativeMode
+            ? 'Meetings/notes: local on this device (localStorage). Studio: sessions/transcripts/uploads in the server data folder (default data/sessions.json + uploads/) on the machine running the server.'
+            : 'Meetings/notes: server-backed via Supabase. Studio: sessions/transcripts/uploads in the server data folder (default data/sessions.json + uploads/).';
+          studioDataDetail.textContent = available
+            ? base
+            : `${base} Studio is offline; no new Studio data is saved.`;
+        }
+      }
 
       function setMessage(id, message) {
         const element = $(id);
@@ -1787,6 +2077,7 @@
           }
           const banner = $('studioServerBanner');
           if (banner) banner.hidden = true;
+          updateStudioDataPlane(true);
           return true;
         } catch (error) {
           state.available = false;
@@ -1797,6 +2088,7 @@
           }
           const banner = $('studioServerBanner');
           if (banner) banner.hidden = false;
+          updateStudioDataPlane(false);
           return false;
         }
       }
@@ -1969,7 +2261,11 @@
 
         $('studioTranscribe').hidden = !(hasAudio && !transcript.trim());
         $('studioSummarize').hidden = !(transcript.trim() && !session.summary);
+        $('studioRegenSummary').hidden = !(transcript.trim() && session.summary);
         $('studioQuestions').hidden = !(transcript.trim() && (!session.questions || session.questions.length === 0));
+        $('studioRegenQuestions').hidden = !(
+          transcript.trim() && session.questions && session.questions.length > 0
+        );
         $('studioJoin').hidden = !session.meeting_url;
         $('studioUpload').hidden = hasAudio;
 
@@ -1993,7 +2289,7 @@
 
       function startPolling() {
         stopPolling();
-        state.transcribedAt = 0;
+        state.pollStartedAt = Date.now();
         state.pollTimer = setInterval(async () => {
           if (!state.current) {
             stopPolling();
@@ -2007,6 +2303,14 @@
 
             const botBusy = Boolean(session.bot && (session.bot.status === 'starting' || session.bot.status === 'running'));
             if (botBusy) return;
+            if (Date.now() - state.pollStartedAt > POLL_MAX_MS) {
+              showError(
+                'studioFormError',
+                'Studio is still processing after 10 minutes. Use Refresh or regenerate the summary/questions.'
+              );
+              stopPolling();
+              return;
+            }
             if (TERMINAL.has(session.status)) {
               stopPolling();
               return;
@@ -2015,14 +2319,15 @@
               stopPolling();
               return;
             }
-            if (session.status === 'transcribed') {
-              if (!session.summary || !(session.questions || []).length) {
-                if (!state.transcribedAt) state.transcribedAt = Date.now();
-                if (Date.now() - state.transcribedAt > 30000) stopPolling();
-              } else {
-                state.transcribedAt = 0;
-                stopPolling();
-              }
+            // Keep polling while a transcription is still being derived. Do not
+            // use a short cutoff: summary/questions may legitimately take time.
+            if (
+              session.status === 'transcribed' &&
+              session.summary &&
+              (session.questions || []).length > 0
+            ) {
+              stopPolling();
+              return;
             }
           } catch {
             /* The server may be restarting; keep polling. */
@@ -2100,13 +2405,51 @@
         }
       }
 
-      async function uploadAudio(id, blob, filename) {
+      function probeDuration(blob, filename) {
+        return new Promise((resolve) => {
+          const type = blob.type || '';
+          const isVideo =
+            type.startsWith('video/') || /\.(mp4|webm|mov|m4v|mkv)$/i.test(filename || '');
+          let media;
+          try {
+            media = document.createElement(isVideo ? 'video' : 'audio');
+          } catch {
+            resolve(null);
+            return;
+          }
+
+          const url = URL.createObjectURL(blob);
+          let settled = false;
+          const finish = (value) => {
+            if (settled) return;
+            settled = true;
+            window.setTimeout(() => URL.revokeObjectURL(url), 0);
+            resolve(value);
+          };
+
+          media.preload = 'metadata';
+          media.onloadedmetadata = () => {
+            finish(
+              Number.isFinite(media.duration) && media.duration > 0 ? media.duration : null
+            );
+          };
+          media.onerror = () => finish(null);
+          window.setTimeout(() => finish(null), 5000);
+          media.src = url;
+        });
+      }
+
+      async function uploadAudio(id, blob, filename, durationSeconds) {
+        const duration =
+          Number.isFinite(durationSeconds) && durationSeconds > 0
+            ? durationSeconds
+            : await probeDuration(blob, filename);
         const updated = await request(`/api/studio/sessions/${encodeURIComponent(id)}/audio`, {
           method: 'POST',
           headers: {
             'Content-Type': blob.type || 'application/octet-stream',
             'X-File-Name': filename || 'audio',
-            'X-Duration-Seconds': '0',
+            'X-Duration-Seconds': duration ? String(Math.round(duration)) : '0',
           },
           body: blob,
           signal: longSignal(),
@@ -2271,7 +2614,8 @@
             setMessage('studioFormStatus', 'Uploading recording…');
             try {
               const blob = new Blob(state.chunks, { type: recorder.mimeType || 'audio/webm' });
-              const updated = await uploadAudio(id, blob, 'recording.webm');
+              const recordedSeconds = (Date.now() - state.recordStartedAt) / 1000;
+              const updated = await uploadAudio(id, blob, 'recording.webm', recordedSeconds);
               state.recordSessionId = null;
               if (!state.current || state.current.id !== id) {
                 state.current = updated;
@@ -2323,9 +2667,8 @@
         }
       }
 
-      async function summarize() {
+      async function summarize(button = $('studioSummarize')) {
         if (!state.current) return;
-        const button = $('studioSummarize');
         setBusy(button, true, 'Summarizing…');
         try {
           const session = await request(`/api/studio/sessions/${state.current.id}/summarize`, {
@@ -2341,9 +2684,13 @@
         }
       }
 
-      async function generateQuestions() {
+      async function regenerateSummary() {
         if (!state.current) return;
-        const button = $('studioQuestions');
+        await summarize($('studioRegenSummary'));
+      }
+
+      async function generateQuestions(button = $('studioQuestions')) {
+        if (!state.current) return;
         setBusy(button, true, 'Generating…');
         try {
           const session = await request(`/api/studio/sessions/${state.current.id}/questions`, {
@@ -2359,6 +2706,11 @@
         } finally {
           setBusy(button, false);
         }
+      }
+
+      async function regenerateQuestions() {
+        if (!state.current) return;
+        await generateQuestions($('studioRegenQuestions'));
       }
 
       async function askQuestion(event) {
@@ -2489,8 +2841,10 @@
         $('studioRecord').addEventListener('click', startRecording);
         $('studioStop').addEventListener('click', stopRecording);
         $('studioTranscribe').addEventListener('click', transcribe);
-        $('studioSummarize').addEventListener('click', summarize);
-        $('studioQuestions').addEventListener('click', generateQuestions);
+        $('studioSummarize').addEventListener('click', () => summarize());
+        $('studioRegenSummary').addEventListener('click', regenerateSummary);
+        $('studioQuestions').addEventListener('click', () => generateQuestions());
+        $('studioRegenQuestions').addEventListener('click', regenerateQuestions);
         $('studioQaForm').addEventListener('submit', askQuestion);
         $('studioImportForm').addEventListener('submit', importTranscript);
         $('studioJoin').addEventListener('click', joinBot);
