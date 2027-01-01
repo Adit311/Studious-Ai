@@ -13,6 +13,9 @@
     "node": "18.x"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/cli": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "express": "^4.18.2"
   }
 }

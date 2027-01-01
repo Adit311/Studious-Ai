@@ -1141,6 +1141,10 @@
 
       /* --------------------------------- install -------------------------------- */
 
+      const isNative = Boolean(
+        window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web'
+      );
+
       const isStandalone = () =>
         window.matchMedia('(display-mode: standalone)').matches ||
         window.matchMedia('(display-mode: fullscreen)').matches ||
@@ -1221,11 +1225,13 @@
         toast('Studious-Ai installed — open it from your home screen', 'success');
       });
 
-      if (isStandalone()) {
-        el.installBtn.classList.add('hidden');
-      } else if (isIOS) {
-        el.installBtn.textContent = 'Add to Home Screen';
-        el.installBtn.classList.remove('hidden');
+      if (!isNative) {
+        if (isStandalone()) {
+          el.installBtn.classList.add('hidden');
+        } else if (isIOS) {
+          el.installBtn.textContent = 'Add to Home Screen';
+          el.installBtn.classList.remove('hidden');
+        }
       }
 
       /* ---------------------------------- updates -------------------------------- */
@@ -1235,6 +1241,7 @@
       }
 
       function setupServiceWorker() {
+        if (isNative) return;
         if (!('serviceWorker' in navigator)) return;
 
         navigator.serviceWorker.addEventListener('controllerchange', () => {
