@@ -1185,6 +1185,7 @@
           el.meetingForm.hidden = true;
           el.toggleMeetingForm.setAttribute('aria-expanded', 'false');
           await loadMeetings();
+          await loadNotes();
           toast('Meeting added', 'success');
         } catch (error) {
           el.meetingError.textContent = error.message;
