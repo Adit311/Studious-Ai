@@ -1,0 +1,65 @@
+{
+  "name": "studious-ai-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Studious-Ai desktop app",
+  "author": "Adit311",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Adit311/Studious-Ai.git"
+  },
+  "main": "main.js",
+  "scripts": {
+    "start": "npm run copy:web && electron .",
+    "copy:web": "node scripts/copy-web.js",
+    "test:desktop": "npm run copy:web && electron test-main.js",
+    "dist": "npm run copy:web && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.studiousai.desktop",
+    "productName": "Studious-Ai",
+    "copyright": "MIT",
+    "asar": false,
+    "directories": {
+      "output": "dist",
+      "buildResources": "."
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "static-server.js",
+      "public/**/*"
+    ],
+    "icon": "icon.png",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Adit311",
+        "repo": "Studious-Ai"
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility"
+    },
+    "win": {
+      "target": [
+        "zip"
+      ],
+      "icon": "icon.png"
+    },
+    "mac": {
+      "target": [
+        "zip"
+      ],
+      "category": "public.app-category.productivity",
+      "icon": "icon.png"
+    }
+  }
+}

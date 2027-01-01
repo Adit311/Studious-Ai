@@ -45,10 +45,57 @@ cd android
 ```
 
 The debug APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
-A ready debug build is also supplied separately as `Studious-Ai-debug.apk`.
-Install it by transferring the file to the phone/tablet and allowing installs
-from that source (or use `adb install`). Debug builds are signed with the
-Android debug key; for distribution you would sign with your own key.
+The same build is attached to the [v1.0.0 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.0)
+as `Studious-Ai-debug.apk`. Install it by transferring the file to the
+phone/tablet and allowing installs from that source (or use `adb install`).
+Debug builds are signed with the Android debug key; for distribution you would
+sign with your own key.
+
+### Desktop (Windows, macOS, Linux)
+
+The desktop app is an Electron build of the same UI. It runs offline and stores
+meetings and notes locally on that machine; it does not sync with the Android
+APK or the web app.
+
+Download the latest build from the
+[v1.0.0 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.0):
+
+- `Studious-Ai-1.0.0.AppImage` — Linux (about 120 MB)
+- `Studious-Ai-1.0.0-win.zip` — Windows (about 147 MB); extract it and run
+  `Studious-Ai.exe`
+- macOS: build from source with `npm run dist -- --mac zip` (or use the web/PWA
+  install); the prebuilt macOS app would need signing/notarization to avoid
+  Gatekeeper warnings.
+
+Electron apps bundle Chromium, so they are large. The Linux AppImage and
+Windows zip are portable; no installer is required for the zip.
+
+Build from source:
+
+```bash
+cd desktop
+npm install
+npm run dist
+```
+
+See `desktop/README.md` for the available targets, signing notes, and the
+automated desktop test. macOS builds are unsigned/not notarized unless you add
+your own signing certificates, so Gatekeeper may block them on first run.
+
+## Releases
+
+The [v1.0.0 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.0)
+contains:
+
+- `Studious-Ai-debug.apk` — Android phone/tablet debug build (about 3.7 MB).
+- `Studious-Ai-1.0.0.AppImage` — Linux desktop (about 120 MB).
+- `Studious-Ai-1.0.0-win.zip` — Windows desktop (about 147 MB); extract it and
+  run `Studious-Ai.exe`.
+
+The source code, MIT license, and issue tracker are in the
+[repository](https://github.com/Adit311/Studious-Ai). Download the source
+archive or clone the repo to edit and rebuild; GitHub also generates a source
+archive for the tag on the release page.
 
 ## Make it available on other devices
 
