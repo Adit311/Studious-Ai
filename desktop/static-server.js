@@ -82,8 +82,11 @@ function parseByteRange(rangeHeader, size) {
   if (start === null) {
     if (end <= 0) return { invalid: true };
     start = Math.max(0, size - end);
-  } else if (end === null || end < start) {
     end = size - 1;
+  } else if (end === null) {
+    end = size - 1;
+  } else if (end < start) {
+    return { invalid: true };
   }
 
   if (start >= size) return { invalid: true };
