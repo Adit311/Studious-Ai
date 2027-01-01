@@ -31,6 +31,8 @@ The app can also be packaged as an Android app with Capacitor. The APK wraps
 the same UI in a WebView and, in the app build, stores meetings and notes on
 the device (localStorage), so it works without a server, Supabase project, or
 internet connection. Meeting join links still open in the phone's browser.
+The APK starts with its own local data and does not sync with the web app's
+Supabase data; use the web/PWA version when you need cloud data.
 
 Build requirements: JDK 17, Android SDK Platform 34, Build Tools 34, and the
 Android command-line tools. Then:
