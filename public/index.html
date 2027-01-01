@@ -29,1060 +29,2278 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0b1220;
-      --bg-glow: #14203a;
-      --card: rgba(255, 255, 255, 0.045);
-      --card-hover: rgba(255, 255, 255, 0.075);
-      --text: #e8edf7;
-      --muted: #9aa8bf;
-      --border: rgba(255, 255, 255, 0.09);
-      --field: rgba(255, 255, 255, 0.05);
-      --accent: #6366f1;
-      --accent-2: #a855f7;
-      --accent-text: #ffffff;
-      --ok: #34d399;
-      --warn: #fbbf24;
-      --danger: #f87171;
-      --radius: 16px;
-      --shadow: 0 12px 32px rgba(2, 6, 23, 0.35);
-    }
-
-    :root[data-theme="light"] {
-      color-scheme: light;
-      --bg: #f1f5f9;
-      --bg-glow: #e2e8f0;
-      --card: rgba(15, 23, 42, 0.035);
-      --card-hover: rgba(15, 23, 42, 0.06);
-      --text: #0f172a;
-      --muted: #55617a;
-      --border: rgba(15, 23, 42, 0.1);
-      --field: #ffffff;
-      --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root:not([data-theme="dark"]):not([data-theme="light"]) {
-        color-scheme: light;
-        --bg: #f1f5f9;
-        --bg-glow: #e2e8f0;
-        --card: rgba(15, 23, 42, 0.035);
-        --card-hover: rgba(15, 23, 42, 0.06);
-        --text: #0f172a;
-        --muted: #55617a;
-        --border: rgba(15, 23, 42, 0.1);
-        --field: #ffffff;
-        --shadow: 0 12px 28px rgba(15, 23, 42, 0.1);
-      }
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html,
-    body {
-      margin: 0;
-      padding: 0;
-    }
-
-    body {
-      min-height: 100dvh;
-      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.45;
-      color: var(--text);
-      background:
-        radial-gradient(900px 500px at 10% -10%, var(--bg-glow), transparent 70%),
-        radial-gradient(700px 400px at 110% 0%, rgba(168, 85, 247, 0.18), transparent 65%),
-        var(--bg);
-      -webkit-font-smoothing: antialiased;
-    }
-
-    button,
-    input,
-    select,
-    textarea {
-      font: inherit;
-      color: inherit;
-    }
-
-    .app {
-      width: 100%;
-      max-width: 780px;
-      margin: 0 auto;
-      padding:
-        calc(14px + env(safe-area-inset-top))
-        16px
-        calc(28px + env(safe-area-inset-bottom));
-    }
-
-    /* ---------------------------------- header --------------------------------- */
-
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 4px 12px;
-      margin: 0 -4px;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
-      border-bottom: 1px solid transparent;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-
-    .brand-mark {
-      width: 38px;
-      height: 38px;
-      flex: 0 0 auto;
-      border-radius: 11px;
-      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.4);
-    }
-
-    .brand-text h1 {
-      margin: 0;
-      font-size: 17px;
-      letter-spacing: -0.01em;
-      line-height: 1.2;
-    }
-
-    .brand-text p {
-      margin: 1px 0 0;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .topbar-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-
-    .pill .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--ok);
-      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.18);
-    }
-
-    .pill.offline .dot {
-      background: var(--warn);
-      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.18);
-    }
-
-    .theme-select {
-      appearance: none;
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      background: var(--field);
-      color: var(--text);
-      padding: 6px 26px 6px 10px;
-      min-height: 34px;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .theme-select:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    @media (max-width: 640px) {
-      .topbar {
-        flex-wrap: wrap;
-        row-gap: 8px;
-      }
-
-      .brand {
-        flex: 1 1 auto;
-      }
-
-      .topbar-actions {
-        width: 100%;
-        margin-left: 0;
-        justify-content: flex-start;
-      }
-    }
-
-    /* ---------------------------------- banners -------------------------------- */
-
-    .banner {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      margin: 0 0 12px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      border: 1px solid var(--border);
-      background: var(--card);
-    }
-
-    .banner[hidden],
-    .hidden {
-      display: none !important;
-    }
-
-    .banner-info {
-      border-color: rgba(99, 102, 241, 0.45);
-      background: rgba(99, 102, 241, 0.14);
-    }
-
-    .banner-warn {
-      border-color: rgba(251, 191, 36, 0.4);
-      background: rgba(251, 191, 36, 0.12);
-      color: var(--warn);
-    }
-
-    .banner button {
-      margin-left: auto;
-      flex: 0 0 auto;
-    }
-
-    /* ----------------------------------- cards --------------------------------- */
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow);
-    }
-
-    .card-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .card-head h2 {
-      margin: 0;
-      font-size: 15px;
-      letter-spacing: 0.02em;
-      text-transform: uppercase;
-      color: var(--muted);
-    }
-
-    .card-head .count {
-      font-size: 12px;
-      color: var(--muted);
-      background: var(--field);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 2px 8px;
-    }
-
-    .card-head .spacer {
-      margin-left: auto;
-    }
-
-    /* ----------------------------------- buttons -------------------------------- */
-
-    .btn {
-      appearance: none;
-      border: 1px solid var(--border);
-      background: var(--field);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 9px 13px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 7px;
-      min-height: 38px;
-      transition: background 0.15s ease, border-color 0.15s ease, transform 0.06s ease;
-    }
-
-    .btn:hover {
-      background: var(--card-hover);
-    }
-
-    .btn:active {
-      transform: translateY(1px);
-    }
-
-    .btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .btn-primary {
-      border: none;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      color: var(--accent-text);
-      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.32);
-    }
-
-    .btn-primary:hover {
-      filter: brightness(1.08);
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    }
-
-    .btn-ghost {
-      background: transparent;
-    }
-
-    .btn-join {
-      background: rgba(99, 102, 241, 0.16);
-      border-color: rgba(99, 102, 241, 0.4);
-      color: #c7d2fe;
-      white-space: nowrap;
-    }
-
-    .btn-small {
-      padding: 6px 10px;
-      min-height: 32px;
-      font-size: 13px;
-      border-radius: 8px;
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    /* ------------------------------------ form ---------------------------------- */
-
-    .form {
-      display: grid;
-      gap: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--field) 70%, transparent);
-    }
-
-    .form-row {
-      display: grid;
-      gap: 10px;
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .field {
-      display: grid;
-      gap: 5px;
-      min-width: 0;
-    }
-
-    .field label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      letter-spacing: 0.02em;
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      width: 100%;
-      padding: 10px 11px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--field);
-      color: var(--text);
-      font-size: 15px;
-      min-width: 0;
-    }
-
-    .field textarea {
-      resize: vertical;
-      min-height: 92px;
-    }
-
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
-    }
-
-    .check {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      color: var(--text);
-      padding: 2px 0;
-    }
-
-    .check input {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--accent);
-    }
-
-    .form-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-
-    /* ----------------------------------- lists ---------------------------------- */
-
-    .list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: grid;
-      gap: 10px;
-    }
-
-    .item {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--field) 60%, transparent);
-    }
-
-    .item-main {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-
-    .item-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 650;
-      overflow-wrap: anywhere;
-    }
-
-    .item-meta {
-      margin: 3px 0 0;
-      font-size: 13px;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 10px;
-      align-items: center;
-    }
-
-    .item-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 0 0 auto;
-    }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      border: 1px solid var(--border);
-      background: var(--field);
-      color: var(--muted);
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .badge.soon {
-      color: #fbbf24;
-      border-color: rgba(251, 191, 36, 0.45);
-      background: rgba(251, 191, 36, 0.12);
-    }
-
-    .badge.live {
-      color: #6ee7b7;
-      border-color: rgba(52, 211, 153, 0.45);
-      background: rgba(52, 211, 153, 0.12);
-    }
-
-    .note-content {
-      margin: 0;
-      font-size: 14.5px;
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-    }
-
-    .empty {
-      margin: 4px 0 0;
-      padding: 18px 12px;
-      text-align: center;
-      font-size: 14px;
-      color: var(--muted);
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-    }
-
-    .error {
-      margin: 8px 0 0;
-      font-size: 13px;
-      color: var(--danger);
-    }
-
-    /* ----------------------------------- footer --------------------------------- */
-
-    .footer {
-      margin-top: 20px;
-      text-align: center;
-      font-size: 12px;
-      color: var(--muted);
-      display: grid;
-      gap: 4px;
-    }
-
-    .footer code {
-      font-size: 11.5px;
-      background: var(--field);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 1px 5px;
-    }
-
-    /* ----------------------------------- toast ---------------------------------- */
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(18px + env(safe-area-inset-bottom));
-      transform: translate(-50%, 16px);
-      max-width: min(92vw, 420px);
-      padding: 11px 14px;
-      border-radius: 12px;
-      font-size: 14px;
-      font-weight: 600;
-      background: #111a2e;
-      color: #e8edf7;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 16px 40px rgba(2, 6, 23, 0.5);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 100;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
-    }
-
-    .toast.error {
-      border-color: rgba(248, 113, 113, 0.55);
-    }
-
-    /* ------------------------------------ modal --------------------------------- */
-
-    .modal[hidden] {
-      display: none;
-    }
-
-    .modal {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background: rgba(2, 6, 23, 0.68);
-      backdrop-filter: blur(4px);
-    }
-
-    .modal-card {
-      width: 100%;
-      max-width: 400px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .modal-card h2 {
-      margin: 0 0 8px;
-      font-size: 18px;
-    }
-
-    .modal-card p {
-      margin: 0 0 12px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .modal-card ol {
-      margin: 0 0 16px;
-      padding-left: 20px;
-      font-size: 14px;
-      display: grid;
-      gap: 6px;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: flex-end;
-    }
-
-    @media (min-width: 720px) {
-      .app {
-        max-width: 900px;
-        padding-left: 20px;
-        padding-right: 20px;
-      }
-    }
-
-    @media (min-width: 960px) {
-      .app {
-        max-width: 1040px;
-        padding-left: 24px;
-        padding-right: 24px;
-      }
-
-      main {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-        align-items: start;
-      }
-
-      main .card {
-        margin-bottom: 0;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .form-row {
-        grid-template-columns: 1fr;
-      }
-
-      .brand-text p {
-        display: none;
-      }
-
-      .item {
-        flex-direction: column;
-      }
-
-      .item-actions {
-        width: 100%;
-        justify-content: flex-end;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        animation-duration: 0.001ms !important;
-        transition-duration: 0.001ms !important;
-      }
-    }
-
-    @keyframes fade-up {
-      from {
-        opacity: 0;
-        transform: translateY(4px);
-      }
-      to {
-        opacity: 1;
-        transform: none;
-      }
-    }
-
-    .item {
-      animation: fade-up 0.18s ease both;
-    }
-
-    /* Studio (server-mode recorder / transcript / summary / Q&A) */
-    #studioCard .studio-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    #studioCard .studio-pane h3 {
-      margin: 0 0 8px;
-      font-size: 15px;
-    }
-
-    #studioCard .studio-spaced {
-      margin-top: 18px;
-    }
-
-    #studioCard .transcript {
-      max-height: 280px;
-      margin: 8px 0 0;
-      padding: 12px;
-      overflow: auto;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.04);
-      font-size: 14px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
-    #studioCard .summary-block {
-      margin: 8px 0 12px;
-    }
-
-    #studioCard .summary-block h4 {
-      margin: 0 0 4px;
-      font-size: 12px;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      opacity: 0.7;
-    }
-
-    #studioCard .summary-block ul,
-    #studioCard .summary-block p {
-      margin: 0;
-      padding-left: 18px;
-    }
-
-    #studioCard .summary-block p {
-      padding-left: 0;
-    }
-
-    #studioCard .questions,
-    #studioCard .qa-list {
-      margin: 8px 0 0;
-      padding-left: 20px;
-    }
-
-    #studioCard .qa-list {
-      padding-left: 0;
-      list-style: none;
-    }
-
-    #studioCard .qa-item {
-      padding: 8px 0;
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
-    }
-
-    #studioCard .qa-q {
-      font-weight: 600;
-    }
-
-    #studioCard .qa-a {
-      margin-top: 4px;
-      white-space: pre-wrap;
-    }
-
-    #studioCard .studio-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0 4px;
-    }
-
-    #studioCard .muted {
-      opacity: 0.7;
-    }
-
-    #studioCard .small {
-      font-size: 13px;
-    }
-
-    #studioCard code {
-      padding: 1px 4px;
-      border-radius: 4px;
-      background: rgba(0, 0, 0, 0.06);
-    }
-
-    #studioDetail {
-      margin-top: 16px;
-      padding-top: 16px;
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
-    }
-
-    @media (max-width: 720px) {
-      #studioCard .studio-grid {
-        grid-template-columns: 1fr;
-      }
-    }
+/* ------------------------------------------------------------------ */
+/* Studious-Ai — Gemini-style shell: sidebar / rail / bottom nav,       */
+/* welcome hero, view-based screens, collapsed forms, theme tokens.     */
+/* ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light dark;
+  --bg: #f5f6fb;
+  --card: #ffffff;
+  --card-soft: #fbfcff;
+  --field: #eef1f9;
+  --field-strong: #e6e9f5;
+  --text: #111827;
+  --muted: #5b6478;
+  --border: rgba(17, 24, 39, 0.1);
+  --border-strong: rgba(17, 24, 39, 0.16);
+  --accent: #5b5bd6;
+  --accent-2: #7c3aed;
+  --accent-3: #2563eb;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --accent-text: #ffffff;
+  --ok: #047857;
+  --warn: #b45309;
+  --danger: #b91c1c;
+  --shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+  --shadow-soft: 0 10px 30px rgba(15, 23, 42, 0.07);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --sidebar-w: 268px;
+  --topbar-h: 66px;
+  --sans: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Roboto",
+    "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #080c18;
+    --card: #111827;
+    --card-soft: #0f172a;
+    --field: #1b2438;
+    --field-strong: #243149;
+    --text: #e8ecf7;
+    --muted: #9aa6bd;
+    --border: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --accent: #a5b4fc;
+    --accent-2: #c4b5fd;
+    --accent-3: #93c5fd;
+    --accent-soft: rgba(129, 140, 248, 0.2);
+    --accent-text: #0b1020;
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --danger: #fca5a5;
+    --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #080c18;
+  --card: #111827;
+  --card-soft: #0f172a;
+  --field: #1b2438;
+  --field-strong: #243149;
+  --text: #e8ecf7;
+  --muted: #9aa6bd;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --accent: #a5b4fc;
+  --accent-2: #c4b5fd;
+  --accent-3: #93c5fd;
+  --accent-soft: rgba(129, 140, 248, 0.2);
+  --accent-text: #0b1020;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --danger: #fca5a5;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+a {
+  color: var(--accent);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 300;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-text);
+  transform: translateY(-160%);
+  transition: transform 0.15s ease;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---------------------------------- shell --------------------------------- */
+
+.app {
+  min-height: 100dvh;
+  display: flex;
+}
+
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 70;
+  width: var(--sidebar-w);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 14px 16px;
+  background: color-mix(in srgb, var(--card) 90%, transparent);
+  border-right: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transform: translateX(-102%);
+  transition: transform 0.22s ease;
+}
+
+.sidebar.open {
+  transform: none;
+  box-shadow: var(--shadow);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 14px;
+}
+
+.sidebar-mark {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  border-radius: 13px;
+  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.38);
+}
+
+.sidebar-brand strong {
+  display: block;
+  font-size: 16.5px;
+  letter-spacing: -0.02em;
+}
+
+.sidebar-brand span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.sidebar-collapse {
+  display: none;
+  margin-left: auto;
+}
+
+.nav {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 13px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-item svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+}
+
+.nav-item:hover {
+  background: var(--field);
+  color: var(--text);
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(124, 58, 237, 0.14));
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.3);
+}
+
+.nav-sub {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.sidebar-section {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-label {
+  margin: 0 8px 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bot-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--card-soft);
+  font-size: 12.5px;
+}
+
+.bot-mini strong {
+  font-size: 12.5px;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  display: grid;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.data-plane {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 8px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.data-plane .dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.theme-mini {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 0 8px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+}
+
+.theme-mini button {
+  padding: 7px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.theme-mini button.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+
+.app-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.sidebar-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(2px);
+}
+
+/* ---------------------------------- topbar -------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--topbar-h);
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 84%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mobile-brand {
+  display: none;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.mobile-brand strong {
+  display: block;
+  font-size: 15.5px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.mobile-brand span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.brand-mark {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.icon-btn:hover {
+  background: var(--field);
+}
+
+.menu-toggle {
+  display: none;
+}
+
+@media (max-width: 959px) {
+  .sidebar {
+    width: min(300px, 86vw);
+    box-shadow: var(--shadow);
+  }
+
+  .menu-toggle {
+    display: inline-flex;
+  }
+
+  .mobile-brand {
+    display: flex;
+  }
+}
+
+@media (min-width: 720px) and (max-width: 959px) {
+  .sidebar {
+    width: 78px;
+    padding: 14px 10px;
+    align-items: center;
+    transform: none;
+  }
+
+  .sidebar-brand {
+    justify-content: center;
+    padding: 4px 0 16px;
+  }
+
+  .sidebar-brand div {
+    display: none;
+  }
+
+  .nav {
+    width: 100%;
+    align-items: center;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 11px 0;
+  }
+
+  .nav-item > span:not(.nav-sub) {
+    display: none;
+  }
+
+  .nav-sub {
+    display: none;
+  }
+
+  .sidebar-footer {
+    width: 100%;
+    align-items: center;
+  }
+
+  .sidebar-footer > .nav-item {
+    justify-content: center;
+  }
+
+  .sidebar-footer > .nav-item > span {
+    display: none;
+  }
+
+  .data-plane {
+    justify-content: center;
+    margin: 0 auto;
+  }
+
+  .data-plane #dataPlaneSidebar {
+    display: none;
+  }
+
+  .theme-mini {
+    display: none;
+  }
+
+  .app-main {
+    margin-left: 78px;
+  }
+
+  .menu-toggle,
+  .mobile-brand {
+    display: none;
+  }
+}
+
+@media (min-width: 960px) {
+  .sidebar {
+    transform: none;
+  }
+
+  .sidebar-collapse {
+    display: inline-flex;
+  }
+
+  body.sidebar-collapsed .sidebar {
+    width: 78px;
+    padding-left: 10px;
+    padding-right: 10px;
+    align-items: center;
+  }
+
+  body.sidebar-collapsed .sidebar-brand {
+    justify-content: center;
+    padding: 4px 0 16px;
+  }
+
+  body.sidebar-collapsed .sidebar-mark,
+  body.sidebar-collapsed .sidebar-brand div,
+  body.sidebar-collapsed .nav-item > span:not(.nav-sub),
+  body.sidebar-collapsed .nav-sub,
+  body.sidebar-collapsed .sidebar-footer > .nav-item > span,
+  body.sidebar-collapsed .data-plane #dataPlaneSidebar,
+  body.sidebar-collapsed .theme-mini {
+    display: none;
+  }
+
+  body.sidebar-collapsed .sidebar-collapse {
+    margin-left: 0;
+  }
+
+  body.sidebar-collapsed .nav-item,
+  body.sidebar-collapsed .sidebar-footer > .nav-item {
+    justify-content: center;
+  }
+
+  body.sidebar-collapsed .app-main {
+    margin-left: 78px;
+  }
+
+  .menu-toggle {
+    display: none;
+  }
+
+  .mobile-brand {
+    display: none;
+  }
+}
+
+/* ---------------------------------- pills -------------------------------- */
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pill .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent);
+}
+
+.pill.offline .dot {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 24%, transparent);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.badge.soon {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+.badge.live {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.theme-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding: 7px 30px 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6478' stroke-width='2.4'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 10px center;
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.theme-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.theme-option {
+  flex: 1 1 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.theme-option.active {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-text);
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+}
+
+.theme-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* --------------------------------- banners --------------------------------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  margin: 0 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--card);
+  font-size: 13.5px;
+}
+
+.banner[hidden] {
+  display: none;
+}
+
+.banner-info {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.banner-warn {
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.banner button {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+/* ---------------------------------- views ---------------------------------- */
+
+main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 22px 20px 40px;
+}
+
+.view {
+  animation: fade-up 0.22s ease both;
+}
+
+.view[hidden] {
+  display: none;
+}
+
+.view:focus {
+  outline: none;
+}
+
+.view-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 2px 0 18px;
+}
+
+.view-head h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.4vw, 36px);
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+
+.view-head p {
+  margin: 6px 0 0;
+  max-width: 640px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.view-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.view-actions .muted {
+  margin: 0;
+}
+
+/* ----------------------------------- hero ---------------------------------- */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(30px, 6vw, 62px) 22px;
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background:
+    radial-gradient(900px 420px at 50% -20%, rgba(124, 58, 237, 0.24), transparent 62%),
+    radial-gradient(760px 380px at 8% 115%, rgba(37, 99, 235, 0.18), transparent 62%),
+    linear-gradient(180deg, var(--card), var(--bg));
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -20% -10% auto;
+  height: 72%;
+  background: radial-gradient(closest-side, rgba(124, 58, 237, 0.2), transparent 72%);
+  pointer-events: none;
+}
+
+.hero-mark {
+  position: relative;
+  width: clamp(78px, 13vw, 112px);
+  height: auto;
+  filter: drop-shadow(0 18px 34px rgba(79, 70, 229, 0.42));
+}
+
+.hero h1 {
+  position: relative;
+  margin: 18px 0 4px;
+  font-size: clamp(38px, 7vw, 64px);
+  line-height: 1;
+  letter-spacing: -0.05em;
+  background: linear-gradient(100deg, #4f46e5, #7c3aed 46%, #2563eb);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero-sub {
+  position: relative;
+  margin: 0;
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 650;
+}
+
+.hero-tagline {
+  position: relative;
+  max-width: 600px;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.hero-actions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.privacy {
+  position: relative;
+  margin: 20px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* --------------------------------- buttons --------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, filter 0.15s ease,
+    transform 0.06s ease;
+}
+
+.btn:hover {
+  background: var(--field);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2) 52%, var(--accent-3));
+  color: var(--accent-text);
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.34);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.07);
+  background: linear-gradient(135deg, var(--accent), var(--accent-2) 52%, var(--accent-3));
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+.btn-small {
+  min-height: 34px;
+  padding: 6px 13px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+}
+
+.pill-btn:hover {
+  background: var(--field);
+}
+
+.pill-btn.primary {
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2) 52%, var(--accent-3));
+  color: var(--accent-text);
+  box-shadow: 0 12px 28px rgba(79, 70, 229, 0.32);
+}
+
+/* ---------------------------------- forms ---------------------------------- */
+
+.form {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--field) 55%, transparent);
+}
+
+.form-row {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.field label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 15px;
+}
+
+.field textarea {
+  min-height: 92px;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: color-mix(in srgb, var(--muted) 72%, transparent);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  border-color: transparent;
+}
+
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.composer .field {
+  flex: 1 1 260px;
+}
+
+.composer textarea {
+  min-height: 52px;
+  max-height: 240px;
+}
+
+.composer .form-actions {
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+@media (min-width: 640px) {
+  .composer .form-actions {
+    flex-direction: row;
+  }
+}
+
+.compact-field {
+  min-width: 190px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ----------------------------------- lists ---------------------------------- */
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+  animation: fade-up 0.18s ease both;
+}
+
+.item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.item-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.item-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.note-content {
+  margin: 0;
+  font-size: 14.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 4px 0 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.error {
+  margin: 10px 0 0;
+  color: var(--danger);
+  font-size: 13.5px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 13px;
+}
+
+.spacer {
+  margin-left: auto;
+}
+
+/* ----------------------------------- home ----------------------------------- */
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.quick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 17px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.quick-card h2 {
+  margin: 0;
+  font-size: 15.5px;
+}
+
+.quick-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.quick-card .big {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.quick-card .btn {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+
+.home-section {
+  margin-top: 24px;
+}
+
+.home-section h2 {
+  margin: 0 0 10px;
+  font-size: 16.5px;
+}
+
+.home-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.home-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: var(--card);
+}
+
+.home-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.home-row .item-title {
+  font-size: 14.5px;
+}
+
+.home-row .item-meta {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+/* ----------------------------------- studio --------------------------------- */
+
+.studio-shell {
+  display: grid;
+  gap: 16px;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.studio-pane {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.studio-pane h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.studio-pane > .form {
+  background: color-mix(in srgb, var(--field) 45%, transparent);
+}
+
+.studio-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.studio-detail {
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.studio-detail-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.studio-detail-head h3 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.studio-detail-head .item-meta {
+  margin-top: 4px;
+}
+
+.studio-spaced {
+  margin-top: 20px;
+}
+
+.transcript {
+  max-height: 360px;
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  border-radius: 13px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.summary-block {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.summary-block:first-child {
+  padding-top: 0;
+}
+
+.summary-block:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.summary-block h4 {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+}
+
+.summary-block p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.summary-block ul {
+  margin: 0;
+  padding-left: 19px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.questions {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.qa-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.qa-item {
+  padding: 12px;
+  border-radius: 13px;
+  background: var(--field);
+}
+
+.qa-q {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.qa-a {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+.qa-list:empty {
+  display: none;
+}
+
+details {
+  margin-top: 14px;
+}
+
+details summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+details .form {
+  margin-top: 10px;
+}
+
+/* ---------------------------------- settings -------------------------------- */
+
+.settings-card {
+  margin-bottom: 14px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: var(--shadow-soft);
+}
+
+.settings-card h2 {
+  margin: 0 0 6px;
+  font-size: 16.5px;
+}
+
+.settings-card p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.settings-card code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field);
+  font-size: 12px;
+}
+
+/* ----------------------------------- modal ---------------------------------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(2, 6, 23, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.modal-card.modal-wide {
+  max-width: 580px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.modal-head .icon-btn {
+  margin-left: auto;
+}
+
+.modal-card h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.modal-card p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.modal-card ol {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ----------------------------------- toast ---------------------------------- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  z-index: 300;
+  max-width: min(92vw, 440px);
+  padding: 11px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  background: #111a2e;
+  color: #e8edf7;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 18px 44px rgba(2, 6, 23, 0.5);
+  opacity: 0;
+  transform: translate(-50%, 16px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.toast.error {
+  border-color: rgba(248, 113, 113, 0.55);
+}
+
+/* ---------------------------------- footer ---------------------------------- */
+
+.footer {
+  display: grid;
+  gap: 4px;
+  margin-top: auto;
+  padding: 18px 20px 28px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.footer code {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--field);
+  font-size: 11.5px;
+}
+
+/* -------------------------------- bottom nav -------------------------------- */
+
+.bottom-nav {
+  display: none;
+}
+
+/* ---------------------------------- responsive ------------------------------- */
+
+@media (max-width: 959px) {
+  main {
+    padding: 18px 16px 32px;
+  }
+
+  .view-head {
+    align-items: flex-start;
+  }
+
+  .view-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 719px) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .mobile-brand strong,
+  .mobile-brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    gap: 6px;
+  }
+
+  .theme-select {
+    padding-right: 26px;
+    font-size: 12px;
+  }
+
+  #netStatus {
+    display: none;
+  }
+
+  .hero {
+    border-radius: 24px;
+  }
+
+  .hero-actions .btn,
+  .hero-actions .pill-btn {
+    flex: 1 1 100%;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .item {
+    flex-direction: column;
+  }
+
+  .item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .composer {
+    align-items: stretch;
+  }
+
+  .composer .form-actions {
+    flex-direction: row;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 80;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: color-mix(in srgb, var(--card) 92%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .bottom-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 7px 4px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 10.5px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .bottom-nav button svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .bottom-nav button.active {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+
+  .footer {
+    padding-bottom: 86px;
+  }
+}
+
+@media (min-width: 720px) {
+  .bottom-nav {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero h1,
+  :root[data-theme="dark"] .hero h1 {
+    background: linear-gradient(100deg, #c7d2fe, #a5b4fc 46%, #93c5fd);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
   </style>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
   <div class="app">
-    <header class="topbar">
-      <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true">
+    <div class="sidebar-scrim" id="sidebarScrim" hidden></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Primary">
+      <div class="sidebar-brand">
+        <svg class="sidebar-mark" viewBox="0 0 120 120" aria-hidden="true">
           <defs>
-            <linearGradient id="brandBg" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#4f46e5" />
-              <stop offset="1" stop-color="#7c3aed" />
+            <linearGradient id="sidebarGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#6366f1" />
+              <stop offset="0.55" stop-color="#7c3aed" />
+              <stop offset="1" stop-color="#2563eb" />
             </linearGradient>
           </defs>
-          <rect width="512" height="512" rx="112" fill="url(#brandBg)" />
-          <rect x="123" y="102" width="266" height="308" rx="42" fill="#ffffff" />
-          <rect x="164" y="158" width="140" height="22" rx="11" fill="#4338ca" />
-          <rect x="164" y="200" width="140" height="22" rx="11" fill="#4338ca" />
-          <rect x="164" y="242" width="96" height="22" rx="11" fill="#4338ca" />
-          <circle cx="322" cy="322" r="52" fill="#4338ca" />
-          <path d="M306 300 l44 22 -44 22 z" fill="#ffffff" />
+          <rect width="120" height="120" rx="30" fill="url(#sidebarGrad)" />
+          <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="43" y="38" width="34" height="44" rx="17" />
+            <path d="M34 62a14 14 0 0 0 28 0" />
+            <path d="M60 76v10" />
+            <path d="M48 96h24" />
+          </g>
+          <path d="M84 24l2.6 6.4 6.4 2.6-6.4 2.6L84 42l-2.6-6.4L75 33l6.4-2.6z" fill="#ffffff" />
+          <path d="M92 44l1.8 4.2 4.2 1.8-4.2 1.8L92 52l-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#ffffff" opacity="0.9" />
+          <path d="M26 74l1.6 3.4 3.4 1.6-3.4 1.6L26 84l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#ffffff" opacity="0.85" />
         </svg>
-        <div class="brand-text">
-          <h1>Studious-Ai</h1>
-          <p>Meetings, notes &amp; lectures</p>
+        <div>
+          <strong>Studious Ai</strong>
+          <span>Meetings, notes &amp; lectures</span>
         </div>
+        <button id="sidebarToggle" class="icon-btn sidebar-collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true">‹</button>
       </div>
 
-      <div class="topbar-actions">
-        <select id="themeSelect" class="theme-select" aria-label="Color theme">
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-          <option value="system">System</option>
-        </select>
-        <span id="netStatus" class="pill"><span class="dot"></span><span id="netText">Online</span></span>
-        <button id="installBtn" class="btn btn-primary btn-small hidden" type="button">Install app</button>
+      <nav class="nav" aria-label="Main">
+        <button class="nav-item active" type="button" data-view="home" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+          </svg>
+          <span>Home</span>
+        </button>
+        <button class="nav-item" type="button" data-view="studio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0" />
+            <path d="M12 18v3" />
+          </svg>
+          <span>Studio</span>
+          <span class="nav-sub">New session</span>
+        </button>
+        <button class="nav-item" type="button" data-view="meetings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M8 3v4M16 3v4M3 10h18" />
+          </svg>
+          <span>Meetings</span>
+        </button>
+        <button class="nav-item" type="button" data-view="notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h12v18H6z" />
+            <path d="M9 8h6M9 12h6M9 16h4" />
+          </svg>
+          <span>Notes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="data-plane">
+          <span class="dot"></span>
+          <span id="dataPlaneSidebar">Server · Supabase</span>
+        </div>
+        <div class="theme-mini" role="group" aria-label="Theme">
+          <button id="themeLight" type="button" data-theme-choice="light" aria-label="Light theme">Light</button>
+          <button id="themeDark" type="button" data-theme-choice="dark" aria-label="Dark theme">Dark</button>
+          <button id="themeSystem" type="button" data-theme-choice="system" aria-label="System theme">System</button>
+        </div>
+        <button class="nav-item" type="button" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+          </svg>
+          <span>Settings &amp; theme</span>
+        </button>
       </div>
-    </header>
+    </aside>
 
-    <div id="offlineBanner" class="banner banner-warn" hidden>
-      You're offline. Changes won't sync until you reconnect.
-    </div>
+    <div class="app-main">
+      <header class="topbar">
+        <button id="menuToggle" class="icon-btn menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
 
-    <div id="updateBanner" class="banner banner-info" hidden>
-      <span>A new version is available.</span>
-      <button id="reloadBtn" class="btn btn-small" type="button">Reload</button>
-    </div>
-
-    <main>
-      <section class="card" aria-labelledby="meetingsHeading">
-        <div class="card-head">
-          <h2 id="meetingsHeading">Meetings</h2>
-          <span id="meetingCount" class="count">0</span>
-          <span id="meetingsData" class="badge">Local</span>
-          <span class="spacer"></span>
-          <button id="toggleMeetingForm" class="btn btn-ghost btn-small" type="button" aria-expanded="false" aria-controls="meetingForm">
-            + Add meeting
-          </button>
+        <div class="mobile-brand">
+          <svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#6366f1" />
+                <stop offset="0.55" stop-color="#7c3aed" />
+                <stop offset="1" stop-color="#2563eb" />
+              </linearGradient>
+            </defs>
+            <rect width="120" height="120" rx="30" fill="url(#brandGrad)" />
+            <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="43" y="38" width="34" height="44" rx="17" />
+              <path d="M34 62a14 14 0 0 0 28 0" />
+              <path d="M60 76v10" />
+              <path d="M48 96h24" />
+            </g>
+            <path d="M84 24l2.6 6.4 6.4 2.6-6.4 2.6L84 42l-2.6-6.4L75 33l6.4-2.6z" fill="#ffffff" />
+          </svg>
+          <div>
+            <strong>Studious Ai</strong>
+            <span>Meetings, notes &amp; lectures</span>
+          </div>
         </div>
 
-        <form id="meetingForm" class="form" hidden>
-          <div class="field">
-            <label for="meetingTitle">Meeting title</label>
-            <input id="meetingTitle" name="title" type="text" required maxlength="120" placeholder="Design review" />
-          </div>
-          <div class="form-row">
-            <div class="field">
-              <label for="meetingTime">Start time</label>
-              <input id="meetingTime" name="meeting_time" type="datetime-local" required />
-            </div>
-            <div class="field">
-              <label for="meetingUrl">Meeting link <span style="font-weight: 400">(optional)</span></label>
-              <input id="meetingUrl" name="meeting_url" type="url" placeholder="https://meet.example.com/abc" />
-            </div>
-          </div>
-          <label class="check" for="autoJoin">
-            <input id="autoJoin" name="auto_join" type="checkbox" />
-            Auto-join preference (manual trigger only — no background bot)
-          </label>
-          <p class="muted small" style="margin: 0; padding: 0 2px">
-            There is no background scheduler. Use <strong>Join</strong> or start the Meet bot when the meeting begins.
-          </p>
-          <div class="form-actions">
-            <button id="cancelMeeting" class="btn btn-ghost btn-small" type="button">Cancel</button>
-            <button id="meetingSubmit" class="btn btn-primary btn-small" type="submit">Add meeting</button>
-          </div>
-        </form>
-
-        <ul id="meetingList" class="list"></ul>
-        <p id="meetingEmpty" class="empty" hidden>No auto-join meetings yet. Add one and it will show up here.</p>
-        <p id="meetingError" class="error" hidden></p>
-      </section>
-
-      <section class="card" aria-labelledby="notesHeading">
-        <div class="card-head">
-          <h2 id="notesHeading">Notes</h2>
-          <span id="noteCount" class="count">0</span>
-          <span id="notesData" class="badge">Local</span>
-          <span class="spacer"></span>
-          <select id="noteMeeting" aria-label="Filter notes by meeting" style="max-width: 210px">
-            <option value="">All meetings / general</option>
+        <div class="topbar-actions">
+          <span id="netStatus" class="pill"><span class="dot"></span><span id="netText">Online</span></span>
+          <select id="themeSelect" class="theme-select" aria-label="Color theme">
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="system">System</option>
           </select>
+          <button id="installBtn" class="btn btn-primary btn-small hidden" type="button">Install app</button>
+        </div>
+      </header>
+
+      <main id="main">
+        <div id="offlineBanner" class="banner banner-warn" hidden>
+          You're offline. Changes won't sync until you reconnect.
         </div>
 
-        <form id="noteForm" class="form">
-          <div class="field">
-            <label for="noteContent">New note</label>
-            <textarea id="noteContent" name="content" required maxlength="4000" placeholder="Type your notes…"></textarea>
-          </div>
-          <div class="form-actions">
-            <button id="noteSubmit" class="btn btn-primary btn-small" type="submit">Add note</button>
-            <button id="cancelNote" class="btn btn-ghost btn-small" type="button" hidden>Cancel</button>
-          </div>
-        </form>
-
-        <ul id="noteList" class="list"></ul>
-        <p id="noteEmpty" class="empty" hidden>No notes yet. Add your first note above.</p>
-        <p id="noteError" class="error" hidden></p>
-      </section>
-
-      <section class="card" id="studioCard" aria-labelledby="studioHeading">
-        <div class="card-head">
-          <h2 id="studioHeading">Studio <span id="studioMode" class="badge">checking server</span></h2>
-          <span id="studioData" class="badge">Server data</span>
-          <span class="spacer"></span>
-          <button id="studioRefresh" class="btn btn-ghost btn-small" type="button">Refresh</button>
+        <div id="updateBanner" class="banner banner-info" hidden>
+          <span>A new version is available.</span>
+          <button id="reloadBtn" class="btn btn-small" type="button">Reload</button>
         </div>
 
-        <p id="studioServerBanner" class="banner banner-warn" hidden>
-          Studio needs the local Studious server for recording and transcription. In the desktop app, start
-          <code>node server.js</code> next to the app (or run it from the project) and reload. With the static
-          APK/PWA, Studio is unavailable without a server; meetings and notes keep working offline.
-        </p>
-        <p id="studioDataDetail" class="muted small"></p>
-
-        <div class="studio-grid">
-          <div class="studio-pane">
-            <h3>New session</h3>
-            <form id="studioForm" class="form">
-              <div class="field">
-                <label for="studioTitle">Title</label>
-                <input id="studioTitle" name="title" type="text" maxlength="120" placeholder="Design review" required />
-              </div>
-              <div class="form-row">
-                <div class="field">
-                  <label for="studioSource">Source</label>
-                  <select id="studioSource">
-                    <option value="upload">Upload file</option>
-                    <option value="record">Record in browser</option>
-                    <option value="meet">Google Meet link</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="studioMeetingUrl">Meet link</label>
-                  <input id="studioMeetingUrl" type="url" placeholder="https://meet.google.com/abc-defg-hij" disabled />
-                </div>
-              </div>
-              <div class="field" id="studioFileField">
-                <label for="studioFile">Audio / video</label>
-                <input id="studioFile" type="file" accept="audio/*,video/*" />
-              </div>
-              <div class="form-actions">
-                <button id="studioCreate" class="btn btn-primary btn-small" type="submit">Create session</button>
-                <button id="studioRecord" class="btn btn-ghost btn-small" type="button" hidden>● Record</button>
-                <button id="studioStop" class="btn btn-ghost btn-small" type="button" hidden>■ Stop</button>
-                <button id="studioDemo" class="btn btn-ghost btn-small" type="button">Try demo</button>
-              </div>
-            </form>
-            <p id="studioFormStatus" class="muted small" role="status" aria-live="polite"></p>
-            <p id="studioFormError" class="error" hidden></p>
-          </div>
-
-          <div class="studio-pane">
-            <h3>Sessions</h3>
-            <ul id="studioList" class="list"></ul>
-            <p id="studioListEmpty" class="empty" hidden>No Studio sessions yet.</p>
-          </div>
-        </div>
-
-        <div id="studioDetail" hidden>
-          <div class="card-head">
-            <div>
-              <h3 id="studioDetailTitle">Session</h3>
-              <p id="studioDetailMeta" class="item-meta"></p>
+        <section id="view-home" class="view" data-view-panel="home" aria-labelledby="homeHeading">
+          <div class="hero">
+            <svg class="hero-mark" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#6366f1" />
+                  <stop offset="0.55" stop-color="#7c3aed" />
+                  <stop offset="1" stop-color="#2563eb" />
+                </linearGradient>
+              </defs>
+              <rect width="120" height="120" rx="30" fill="url(#heroGrad)" />
+              <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="43" y="38" width="34" height="44" rx="17" />
+                <path d="M34 62a14 14 0 0 0 28 0" />
+                <path d="M60 76v10" />
+                <path d="M48 96h24" />
+              </g>
+              <path d="M84 24l2.6 6.4 6.4 2.6-6.4 2.6L84 42l-2.6-6.4L75 33l6.4-2.6z" fill="#ffffff" />
+              <path d="M92 44l1.8 4.2 4.2 1.8-4.2 1.8L92 52l-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#ffffff" opacity="0.9" />
+              <path d="M26 74l1.6 3.4 3.4 1.6-3.4 1.6L26 84l-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#ffffff" opacity="0.85" />
+            </svg>
+            <h1 id="homeHeading">Studious Ai</h1>
+            <p class="hero-sub">Your Personal AI Meeting Assistant</p>
+            <p class="hero-tagline">
+              Never miss a meeting. Studious Ai attends, records &amp; summarizes for you.
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-primary" type="button" data-goto="studio">Start recording</button>
+              <button class="btn" type="button" data-goto="meetings">+ New meeting</button>
+              <button class="btn btn-ghost" type="button" data-goto="notes">Open Notes</button>
             </div>
-            <span class="spacer"></span>
-            <button id="studioDelete" class="btn btn-ghost btn-small" type="button">Delete</button>
+            <p class="privacy">
+              No login required. Meetings/notes use local storage in the desktop/native app and Supabase on the web app.
+              Studio needs the local server for recording and transcription.
+            </p>
           </div>
 
-          <div class="studio-actions">
-            <button id="studioTranscribe" class="btn btn-ghost btn-small" type="button" hidden>Transcribe</button>
-            <button id="studioSummarize" class="btn btn-ghost btn-small" type="button" hidden>Summarize</button>
-            <button id="studioRegenSummary" class="btn btn-ghost btn-small" type="button" hidden>Regenerate summary</button>
-            <button id="studioQuestions" class="btn btn-ghost btn-small" type="button" hidden>Questions</button>
-            <button id="studioRegenQuestions" class="btn btn-ghost btn-small" type="button" hidden>Regenerate questions</button>
-            <button id="studioJoin" class="btn btn-primary btn-small" type="button" hidden>Join with Meet bot</button>
-            <button id="studioStopBot" class="btn btn-ghost btn-small" type="button" hidden>Stop bot</button>
-            <button id="studioUpload" class="btn btn-ghost btn-small" type="button" hidden>Upload audio</button>
-            <input id="studioUploadFile" type="file" accept="audio/*,video/*" hidden />
+          <div class="quick-grid">
+            <article class="quick-card">
+              <h2>Meetings</h2>
+              <p class="big"><span id="homeMeetingCount">0</span> scheduled</p>
+              <p>Add a Meet link and a start time. Use Join or start the bot when the meeting begins.</p>
+              <button class="btn btn-small" type="button" data-goto="meetings">Open Meetings</button>
+            </article>
+            <article class="quick-card">
+              <h2>Notes</h2>
+              <p class="big"><span id="homeNoteCount">0</span> notes</p>
+              <p>Quick capture tied to a meeting, or general notes for later.</p>
+              <button class="btn btn-small" type="button" data-goto="notes">Open Notes</button>
+            </article>
+            <article class="quick-card">
+              <h2>Studio</h2>
+              <p>Record or upload audio, then transcribe, summarize and ask questions about it.</p>
+              <button class="btn btn-small" type="button" data-goto="studio">Open Studio</button>
+            </article>
           </div>
-          <p id="studioBotInfo" class="muted small"></p>
 
-          <div class="studio-grid">
-            <div class="studio-pane">
-              <h3>Transcript</h3>
-              <audio id="studioAudio" controls hidden></audio>
-              <pre id="studioTranscript" class="transcript"></pre>
-              <p id="studioTranscriptEmpty" class="empty" hidden>No transcript yet.</p>
-              <details>
-                <summary>Import transcript text</summary>
-                <form id="studioImportForm" class="form">
+          <section class="home-section" aria-labelledby="upcomingHeading">
+            <h2 id="upcomingHeading">Upcoming meetings</h2>
+            <ul id="homeUpcoming" class="home-list"></ul>
+          </section>
+
+          <section class="home-section" aria-labelledby="recentNotesHeading">
+            <h2 id="recentNotesHeading">Recent notes</h2>
+            <ul id="homeRecentNotes" class="home-list"></ul>
+          </section>
+        </section>
+
+        <section id="view-meetings" class="view" data-view-panel="meetings" hidden aria-labelledby="meetingsHeading">
+          <div class="view-head">
+            <div>
+              <h1 id="meetingsHeading">Meetings</h1>
+              <p>Upcoming, started and past meetings. Auto-join is a stored preference only — nothing runs in the background.</p>
+            </div>
+            <div class="view-actions">
+              <span id="meetingCount" class="count">0</span>
+              <span id="meetingsData" class="badge">Local</span>
+              <button id="toggleMeetingForm" class="pill-btn primary" type="button" aria-expanded="false" aria-controls="meetingForm">
+                + Add meeting
+              </button>
+            </div>
+          </div>
+
+          <ul id="meetingList" class="list"></ul>
+          <p id="meetingEmpty" class="empty" hidden>No meetings yet. Add one and it will show up here.</p>
+        </section>
+
+        <section id="view-notes" class="view" data-view-panel="notes" hidden aria-labelledby="notesHeading">
+          <div class="view-head">
+            <div>
+              <h1 id="notesHeading">Notes</h1>
+              <p>Quick capture tied to a meeting, or general notes for later.</p>
+            </div>
+            <div class="view-actions">
+              <label class="field compact-field" for="noteMeeting">
+                <span class="sr-only">Filter notes by meeting</span>
+                <select id="noteMeeting">
+                  <option value="">All meetings / general</option>
+                </select>
+              </label>
+              <span id="noteCount" class="count">0</span>
+              <span id="notesData" class="badge">Local</span>
+            </div>
+          </div>
+
+          <form id="noteForm" class="form composer">
+            <div class="field">
+              <label for="noteContent">New note</label>
+              <textarea id="noteContent" name="content" required maxlength="4000" placeholder="Type your notes…"></textarea>
+            </div>
+            <div class="form-actions">
+              <button id="noteSubmit" class="btn btn-primary btn-small" type="submit">Add note</button>
+              <button id="cancelNote" class="btn btn-ghost btn-small" type="button" hidden>Cancel</button>
+            </div>
+          </form>
+
+          <ul id="noteList" class="list"></ul>
+          <p id="noteEmpty" class="empty" hidden>No notes yet. Add your first note above.</p>
+          <p id="noteError" class="error" hidden></p>
+        </section>
+
+        <section id="view-studio" class="view" data-view-panel="studio" hidden aria-labelledby="studioHeading">
+          <div class="view-head">
+            <div>
+              <h1 id="studioHeading">Studio</h1>
+              <p>Record or upload audio, then transcribe, summarize and ask questions. Studio needs the local server.</p>
+            </div>
+            <div class="view-actions">
+              <span id="studioMode" class="badge">checking server</span>
+              <span id="studioData" class="badge">Server data</span>
+              <button id="studioRefresh" class="btn btn-ghost btn-small" type="button">Refresh</button>
+            </div>
+          </div>
+
+          <p id="studioServerBanner" class="banner banner-warn" hidden>
+            Studio needs the local Studious server for recording and transcription. In the desktop app, start
+            <code>node server.js</code> next to the app (or run it from the project) and reload. With the static
+            APK/PWA, Studio is unavailable without a server; meetings and notes keep working offline.
+          </p>
+          <p id="studioDataDetail" class="muted small"></p>
+
+          <div id="studioCard" class="studio-shell">
+            <div class="studio-grid">
+              <div class="studio-pane">
+                <h3>New session</h3>
+                <form id="studioForm" class="form">
                   <div class="field">
-                    <label for="studioImportText">Transcript</label>
-                    <textarea id="studioImportText" rows="6" placeholder="Paste meeting text…" required></textarea>
+                    <label for="studioTitle">Title</label>
+                    <input id="studioTitle" name="title" type="text" maxlength="120" placeholder="Design review" required />
+                  </div>
+                  <div class="form-row">
+                    <div class="field">
+                      <label for="studioSource">Source</label>
+                      <select id="studioSource">
+                        <option value="upload">Upload file</option>
+                        <option value="record">Record in browser</option>
+                        <option value="meet">Google Meet link</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="studioMeetingUrl">Meet link</label>
+                      <input id="studioMeetingUrl" type="url" placeholder="https://meet.google.com/abc-defg-hij" disabled />
+                    </div>
+                  </div>
+                  <div class="field" id="studioFileField">
+                    <label for="studioFile">Audio / video</label>
+                    <input id="studioFile" type="file" accept="audio/*,video/*" />
                   </div>
                   <div class="form-actions">
-                    <button class="btn btn-primary btn-small" type="submit">Import &amp; summarize</button>
+                    <button id="studioCreate" class="btn btn-primary btn-small" type="submit">Create session</button>
+                    <button id="studioRecord" class="btn btn-ghost btn-small" type="button" hidden>● Record</button>
+                    <button id="studioStop" class="btn btn-ghost btn-small" type="button" hidden>■ Stop</button>
+                    <button id="studioDemo" class="btn btn-ghost btn-small" type="button">Try demo</button>
                   </div>
                 </form>
-              </details>
+                <p id="studioFormStatus" class="muted small" role="status" aria-live="polite"></p>
+                <p id="studioFormError" class="error" hidden></p>
+              </div>
+
+              <div class="studio-pane">
+                <h3>Sessions</h3>
+                <ul id="studioList" class="list"></ul>
+                <p id="studioListEmpty" class="empty" hidden>No Studio sessions yet.</p>
+              </div>
             </div>
 
-            <div class="studio-pane">
-              <h3>Summary</h3>
-              <div id="studioSummary"></div>
-              <h3 class="studio-spaced">Practice questions</h3>
-              <ol id="studioQuestionsList" class="questions"></ol>
-              <p id="studioQuestionsEmpty" class="empty" hidden>No practice questions yet.</p>
-              <h3 class="studio-spaced">Ask about the transcript</h3>
-              <form id="studioQaForm" class="form">
-                <div class="field">
-                  <label for="studioQuestion">Question</label>
-                  <input id="studioQuestion" type="text" maxlength="500" placeholder="Who owns the migration?" required />
+            <div id="studioDetail" hidden>
+              <div class="studio-detail">
+                <div class="studio-detail-head">
+                  <div>
+                    <h3 id="studioDetailTitle">Session</h3>
+                    <p id="studioDetailMeta" class="item-meta"></p>
+                  </div>
+                  <span class="spacer"></span>
+                  <button id="studioDelete" class="btn btn-ghost btn-small" type="button">Delete</button>
                 </div>
-                <div class="form-actions">
-                  <button class="btn btn-primary btn-small" type="submit">Ask</button>
+
+                <div class="studio-actions">
+                  <button id="studioTranscribe" class="btn btn-ghost btn-small" type="button" hidden>Transcribe</button>
+                  <button id="studioSummarize" class="btn btn-ghost btn-small" type="button" hidden>Summarize</button>
+                  <button id="studioRegenSummary" class="btn btn-ghost btn-small" type="button" hidden>Regenerate summary</button>
+                  <button id="studioQuestions" class="btn btn-ghost btn-small" type="button" hidden>Questions</button>
+                  <button id="studioRegenQuestions" class="btn btn-ghost btn-small" type="button" hidden>Regenerate questions</button>
+                  <button id="studioJoin" class="btn btn-primary btn-small" type="button" hidden>Join with Meet bot</button>
+                  <button id="studioStopBot" class="btn btn-ghost btn-small" type="button" hidden>Stop bot</button>
+                  <button id="studioUpload" class="btn btn-ghost btn-small" type="button" hidden>Upload audio</button>
+                  <input id="studioUploadFile" type="file" accept="audio/*,video/*" hidden />
                 </div>
-              </form>
-              <div id="studioQa" class="qa-list"></div>
+                <p id="studioBotInfo" class="muted small"></p>
+
+                <div class="studio-grid">
+                  <div class="studio-pane">
+                    <h3>Transcript</h3>
+                    <audio id="studioAudio" controls hidden></audio>
+                    <pre id="studioTranscript" class="transcript"></pre>
+                    <p id="studioTranscriptEmpty" class="empty" hidden>No transcript yet.</p>
+                    <details>
+                      <summary>Import transcript text</summary>
+                      <form id="studioImportForm" class="form">
+                        <div class="field">
+                          <label for="studioImportText">Transcript</label>
+                          <textarea id="studioImportText" rows="6" placeholder="Paste meeting text…" required></textarea>
+                        </div>
+                        <div class="form-actions">
+                          <button class="btn btn-primary btn-small" type="submit">Import &amp; summarize</button>
+                        </div>
+                      </form>
+                    </details>
+                  </div>
+
+                  <div class="studio-pane">
+                    <h3>Summary</h3>
+                    <div id="studioSummary"></div>
+                    <h3 class="studio-spaced">Practice questions</h3>
+                    <ol id="studioQuestionsList" class="questions"></ol>
+                    <p id="studioQuestionsEmpty" class="empty" hidden>No practice questions yet.</p>
+                    <h3 class="studio-spaced">Ask about the transcript</h3>
+                    <form id="studioQaForm" class="form">
+                      <div class="field">
+                        <label for="studioQuestion">Question</label>
+                        <input id="studioQuestion" type="text" maxlength="500" placeholder="Who owns the migration?" required />
+                      </div>
+                      <div class="form-actions">
+                        <button class="btn btn-primary btn-small" type="submit">Ask</button>
+                      </div>
+                    </form>
+                    <div id="studioQa" class="qa-list"></div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
 
-    <footer class="footer">
-      <span>Studious-Ai v1.0.2</span>
-      <span>
-        Installed app? Open it from your home screen / app launcher and it works offline.
-      </span>
-    </footer>
+        <section id="view-settings" class="view" data-view-panel="settings" hidden aria-labelledby="settingsHeading">
+          <div class="view-head">
+            <div>
+              <h1 id="settingsHeading">Settings</h1>
+              <p>Theme, data storage and app details.</p>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h2>Appearance</h2>
+            <p>Choose Light, Dark or follow your system. The choice is saved in this browser and applied before the page paints.</p>
+            <div class="theme-switcher" role="group" aria-label="Color theme">
+              <button id="settingThemeLight" class="theme-option" type="button" data-theme-choice="light">Light</button>
+              <button id="settingThemeDark" class="theme-option" type="button" data-theme-choice="dark">Dark</button>
+              <button id="settingThemeSystem" class="theme-option" type="button" data-theme-choice="system">System</button>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h2>Data &amp; storage</h2>
+            <p id="dataPlaneDetail" class="muted small"></p>
+            <p>
+              Native/desktop apps use localStorage on the device. Web uses Supabase through the app server.
+              Studio sessions, transcripts and uploads live in the server data folder when the server is running.
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <h2>Meetings &amp; notes</h2>
+            <p>
+              Add meetings and notes without an account. Auto-join is only a stored preference: use
+              <strong>Join</strong> or start the Meet bot when the meeting begins. There is no background scheduler.
+            </p>
+          </div>
+
+          <div class="settings-card">
+            <h2>About</h2>
+            <p>Studious-Ai v1.0.2 · PWA. Install it from the browser menu when available so it opens like an app and works offline.</p>
+            <button id="installBtnSettings" class="btn btn-primary btn-small" type="button">Install / update app</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>Studious-Ai v1.0.2</span>
+        <span>
+          Installed app? Open it from your home screen / app launcher and it works offline.
+        </span>
+      </footer>
+
+      <nav class="bottom-nav" id="bottomNav" aria-label="Primary">
+        <button type="button" data-view="home" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5" />
+            <path d="M5 9.5V21h14V9.5" />
+          </svg>
+          <span>Home</span>
+        </button>
+        <button type="button" data-view="meetings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="16" rx="3" />
+            <path d="M8 3v4M16 3v4M3 10h18" />
+          </svg>
+          <span>Meetings</span>
+        </button>
+        <button type="button" data-view="notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 3h12v18H6z" />
+            <path d="M9 8h6M9 12h6M9 16h4" />
+          </svg>
+          <span>Notes</span>
+        </button>
+        <button type="button" data-view="studio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="12" rx="3" />
+            <path d="M5 11a7 7 0 0 0 14 0" />
+            <path d="M12 18v3" />
+          </svg>
+          <span>Studio</span>
+        </button>
+        <button type="button" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+    </div>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="meetingModal" class="modal" hidden>
+    <div class="modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="meetingModalTitle">
+      <div class="modal-head">
+        <h2 id="meetingModalTitle">Add meeting</h2>
+        <button id="meetingModalClose" class="icon-btn" type="button" aria-label="Close meeting form">✕</button>
+      </div>
+      <form id="meetingForm" class="form" hidden>
+        <div class="field">
+          <label for="meetingTitle">Meeting title</label>
+          <input id="meetingTitle" name="title" type="text" required maxlength="120" placeholder="Design review" />
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="meetingTime">Start time</label>
+            <input id="meetingTime" name="meeting_time" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="meetingUrl">Meeting link <span style="font-weight: 400">(optional)</span></label>
+            <input id="meetingUrl" name="meeting_url" type="url" placeholder="https://meet.example.com/abc" />
+          </div>
+        </div>
+        <label class="check" for="autoJoin">
+          <input id="autoJoin" name="auto_join" type="checkbox" />
+          Auto-join preference (manual trigger only — no background bot)
+        </label>
+        <p class="muted small" style="margin: 0">
+          There is no background scheduler. Use <strong>Join</strong> or start the Meet bot when the meeting begins.
+        </p>
+        <div class="form-actions">
+          <button id="cancelMeeting" class="btn btn-ghost btn-small" type="button">Cancel</button>
+          <button id="meetingSubmit" class="btn btn-primary btn-small" type="submit">Add meeting</button>
+        </div>
+      </form>
+      <p id="meetingError" class="error" hidden></p>
+    </div>
+  </div>
 
   <div id="installModal" class="modal" hidden>
     <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
@@ -1095,11 +2313,8 @@
     </div>
   </div>
 
-  <noscript>
-    <p style="padding: 16px; text-align: center">Studious-Ai needs JavaScript enabled to run.</p>
-  </noscript>
-
-  <script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
     (() => {
       'use strict';
 
@@ -1141,6 +2356,9 @@
         installModalBody: $('#installModalBody'),
         installSteps: $('#installSteps'),
         installClose: $('#installClose'),
+        meetingModal: $('#meetingModal'),
+        dataPlaneDetail: $('#dataPlaneDetail'),
+        dataPlaneSidebar: $('#dataPlaneSidebar'),
       };
 
       const state = {
@@ -1172,6 +2390,7 @@
       function applyTheme(mode, persist = true) {
         const next = mode === 'light' || mode === 'dark' ? mode : 'system';
         document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next === 'system' ? 'light dark' : next;
         const select = $('#themeSelect');
         if (select) select.value = next;
         if (persist) {
@@ -1189,6 +2408,7 @@
         themeSelect.addEventListener('change', () => applyTheme(themeSelect.value, true));
       }
       applyTheme(storedTheme(), false);
+      window.applyStudiousTheme = applyTheme;
 
       function updateDataPlane() {
         const local = isNative;
@@ -1200,13 +2420,15 @@
         el.notesData.textContent = label;
         el.meetingsData.title = title;
         el.notesData.title = title;
+        if (el.dataPlaneDetail) el.dataPlaneDetail.textContent = title;
+        if (el.dataPlaneSidebar) el.dataPlaneSidebar.textContent = label;
       }
 
       updateDataPlane();
 
       /* --------------------------------- helpers -------------------------------- */
 
-      function h(tag, attrs = {}, children = []) {
+      function h(tag, attrs = {}, ...children) {
         const node = document.createElement(tag);
         for (const [key, value] of Object.entries(attrs)) {
           if (value == null || value === false) continue;
@@ -1217,7 +2439,7 @@
           } else if (value === true) node.setAttribute(key, '');
           else node.setAttribute(key, value);
         }
-        for (const child of [].concat(children)) {
+        for (const child of children.flat(Infinity)) {
           if (child == null || child === false) continue;
           node.append(child instanceof Node ? child : document.createTextNode(String(child)));
         }
@@ -1432,6 +2654,7 @@
         const data = await api('/api/meetings');
         state.meetings = Array.isArray(data) ? data : [];
         renderMeetings();
+        updateHomeCounts();
       }
 
       async function loadNotes() {
@@ -1439,6 +2662,7 @@
         state.notes = Array.isArray(data) ? data : [];
         renderNotes();
         populateMeetingSelect();
+        updateHomeCounts();
       }
 
       function meetingById(id) {
@@ -1464,11 +2688,71 @@
           : '';
       }
 
+      function updateHomeCounts() {
+        const meetingCount = $('#homeMeetingCount');
+        const noteCount = $('#homeNoteCount');
+        if (meetingCount) meetingCount.textContent = String(state.meetings.length);
+        if (noteCount) noteCount.textContent = String(state.notes.length);
+
+        const upcomingEl = $('#homeUpcoming');
+        if (upcomingEl) {
+          const upcoming = state.meetings
+            .filter((meeting) => isUpcoming(meeting.meeting_time))
+            .sort((a, b) => new Date(a.meeting_time) - new Date(b.meeting_time))
+            .slice(0, 3);
+          upcomingEl.replaceChildren(
+            ...upcoming.map((meeting) =>
+              h('li', { class: 'home-row' },
+                h('div', { class: 'home-row-main' },
+                  h('p', { class: 'item-title', text: meeting.title || 'Untitled meeting' }),
+                  h('p', { class: 'item-meta', text: formatDateTime(meeting.meeting_time) })
+                ),
+                h('span', { class: 'badge', text: timeUntil(meeting.meeting_time) || 'Upcoming' })
+              )
+            )
+          );
+          if (upcoming.length === 0) {
+            upcomingEl.append(h('li', { class: 'empty', text: 'No upcoming meetings yet.' }));
+          }
+        }
+
+        const recentEl = $('#homeRecentNotes');
+        if (recentEl) {
+          const recent = [...state.notes]
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .slice(0, 3);
+          recentEl.replaceChildren(
+            ...recent.map((note) =>
+              h('li', { class: 'home-row' },
+                h('div', { class: 'home-row-main' },
+                  h('p', { class: 'note-content', text: note.content || '(empty note)' }),
+                  h('p', { class: 'item-meta', text: relativeTime(note.created_at) })
+                )
+              )
+            )
+          );
+          if (recent.length === 0) {
+            recentEl.append(h('li', { class: 'empty', text: 'No notes yet.' }));
+          }
+        }
+      }
+
       function toLocalInputValue(value) {
         const date = new Date(value);
         if (Number.isNaN(date.getTime())) return '';
         const offset = date.getTimezoneOffset();
         return new Date(date.getTime() - offset * 60000).toISOString().slice(0, 16);
+      }
+
+      function openMeetingModal(open) {
+        if (!el.meetingModal) return;
+        el.meetingModal.hidden = !open;
+        document.body.classList.toggle('modal-open', open);
+        if (open) {
+          const heading = $('#meetingModalTitle');
+          if (heading) heading.textContent = state.editingMeetingId ? 'Edit meeting' : 'Add meeting';
+          window.setTimeout(() => el.meetingTitle?.focus(), 40);
+        }
       }
 
       function resetMeetingForm() {
@@ -1477,12 +2761,14 @@
         el.meetingForm.hidden = true;
         el.toggleMeetingForm.setAttribute('aria-expanded', 'false');
         el.meetingSubmit.textContent = 'Add meeting';
+        openMeetingModal(false);
       }
 
       function startMeetingEdit(meeting) {
         state.editingMeetingId = meeting.id;
         el.meetingForm.hidden = false;
         el.toggleMeetingForm.setAttribute('aria-expanded', 'true');
+        openMeetingModal(true);
         el.meetingTitle.value = meeting.title || '';
         el.meetingTime.value = toLocalInputValue(meeting.meeting_time);
         el.meetingUrl.value = meeting.meeting_url || '';
@@ -1652,21 +2938,15 @@
       /* -------------------------------- actions -------------------------------- */
 
       el.toggleMeetingForm.addEventListener('click', () => {
-        if (el.meetingForm.hidden) {
-          if (state.editingMeetingId) {
-            state.editingMeetingId = null;
-            el.meetingSubmit.textContent = 'Add meeting';
-          }
-          // Default to the next half hour, local time.
-          const next = new Date(Date.now() + 30 * 60 * 1000);
-          next.setSeconds(0, 0);
-          el.meetingTime.value = toLocalInputValue(next.toISOString());
-          el.meetingForm.hidden = false;
-          el.toggleMeetingForm.setAttribute('aria-expanded', 'true');
-          el.meetingTitle.focus();
-        } else {
-          resetMeetingForm();
-        }
+        resetMeetingForm();
+        // Default to the next half hour, local time.
+        const next = new Date(Date.now() + 30 * 60 * 1000);
+        next.setSeconds(0, 0);
+        el.meetingTime.value = toLocalInputValue(next.toISOString());
+        el.meetingForm.hidden = false;
+        el.toggleMeetingForm.setAttribute('aria-expanded', 'true');
+        openMeetingModal(true);
+        el.meetingTitle.focus();
       });
 
       el.cancelMeeting.addEventListener('click', resetMeetingForm);
@@ -1939,11 +3219,8 @@
       });
 
       const view = new URLSearchParams(window.location.search).get('view');
-      if (view === 'meetings' || view === 'notes') {
-        const heading = $(view === 'meetings' ? '#meetingsHeading' : '#notesHeading');
-        if (heading) {
-          heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+      if (['home', 'meetings', 'notes', 'studio', 'settings'].includes(view)) {
+        window.__studiousInitialView = view;
       }
 
       setupServiceWorker();
@@ -2883,6 +4160,148 @@
 
       boot();
     })();
+  </script>
+
+  <script>
+(() => {
+  'use strict';
+
+  const VIEWS = ['home', 'meetings', 'notes', 'studio', 'settings'];
+  const panelFor = (name) => document.getElementById(`view-${name}`);
+  const navButtons = Array.from(document.querySelectorAll('[data-view]'));
+  const sidebar = document.getElementById('sidebar');
+  const scrim = document.getElementById('sidebarScrim');
+  const menuToggle = document.getElementById('menuToggle');
+  const meetingModal = document.getElementById('meetingModal');
+  const mobile = window.matchMedia('(max-width: 959px)');
+
+  function cap(name) {
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  }
+
+  function setSidebar(open) {
+    if (!sidebar) return;
+    sidebar.classList.toggle('open', open);
+    if (scrim) scrim.hidden = !open;
+    if (menuToggle) menuToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  function setSidebarCollapsed(collapsed) {
+    document.body.classList.toggle('sidebar-collapsed', collapsed);
+    if (sidebarToggle) {
+      sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+      sidebarToggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+      sidebarToggle.textContent = collapsed ? '›' : '‹';
+    }
+  }
+  sidebarToggle?.addEventListener('click', () => {
+    setSidebarCollapsed(!document.body.classList.contains('sidebar-collapsed'));
+  });
+
+  function switchView(name, options = {}) {
+    const target = VIEWS.includes(name) ? name : 'home';
+    for (const view of VIEWS) {
+      const panel = panelFor(view);
+      if (panel) panel.hidden = view !== target;
+    }
+    for (const button of navButtons) {
+      const active = button.dataset.view === target;
+      button.classList.toggle('active', active);
+      if (active) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    document.title =
+      target === 'home'
+        ? 'Studious Ai — Your Personal AI Meeting Assistant'
+        : `${cap(target)} — Studious Ai`;
+    if (mobile.matches) setSidebar(false);
+    if (options.focus !== false) {
+      const panel = panelFor(target);
+      if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('view', target);
+    window.history.replaceState(null, '', url);
+  }
+
+  navButtons.forEach((button) => {
+    button.addEventListener('click', () => switchView(button.dataset.view));
+  });
+
+  document.querySelectorAll('[data-goto]').forEach((button) => {
+    button.addEventListener('click', () => {
+      switchView(button.dataset.goto);
+      if (button.dataset.goto === 'studio') {
+        window.setTimeout(() => {
+          document.getElementById('studioTitle')?.focus({ preventScroll: true });
+        }, 120);
+      }
+    });
+  });
+
+  if (menuToggle) {
+    menuToggle.addEventListener('click', () => {
+      setSidebar(!sidebar?.classList.contains('open'));
+    });
+  }
+  scrim?.addEventListener('click', () => setSidebar(false));
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    setSidebar(false);
+    if (meetingModal && !meetingModal.hidden) {
+      meetingModal.hidden = true;
+      document.body.classList.remove('modal-open');
+    }
+  });
+
+  function closeMeetingModal() {
+    if (!meetingModal) return;
+    meetingModal.hidden = true;
+    document.body.classList.remove('modal-open');
+  }
+
+  meetingModal?.addEventListener('click', (event) => {
+    if (event.target === meetingModal) closeMeetingModal();
+  });
+  document.getElementById('meetingModalClose')?.addEventListener('click', closeMeetingModal);
+
+  // Theme: header select + sidebar/settings segmented buttons share one source.
+  const themeSelect = document.getElementById('themeSelect');
+  const themeButtons = Array.from(document.querySelectorAll('[data-theme-choice]'));
+  function syncTheme() {
+    const mode = themeSelect?.value || 'system';
+    if (themeSelect) themeSelect.value = mode;
+    themeButtons.forEach((button) => {
+      button.classList.toggle('active', button.dataset.themeChoice === mode);
+    });
+  }
+  function setTheme(mode) {
+    if (typeof window.applyStudiousTheme === 'function') window.applyStudiousTheme(mode);
+    syncTheme();
+  }
+  themeButtons.forEach((button) => {
+    button.addEventListener('click', () => setTheme(button.dataset.themeChoice));
+  });
+  themeSelect?.addEventListener('change', () => setTheme(themeSelect.value));
+  syncTheme();
+
+  document.getElementById('installBtnSettings')?.addEventListener('click', () => {
+    document.getElementById('installBtn')?.click();
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  const requested =
+    window.__studiousInitialView ||
+    params.get('view') ||
+    (params.has('studio') ? 'studio' : 'home');
+  switchView(VIEWS.includes(requested) ? requested : 'home', { focus: false });
+
+  mobile.addEventListener('change', () => {
+    if (!mobile.matches) setSidebar(false);
+  });
+})();
   </script>
 </body>
 </html>
