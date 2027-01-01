@@ -25,6 +25,29 @@ SUPABASE_KEY=your-anon-or-service-key
 
 Without them the app still loads, but meeting/note endpoints return errors.
 
+### Android / tablet APK
+
+The app can also be packaged as an Android app with Capacitor. The APK wraps
+the same UI in a WebView and, in the app build, stores meetings and notes on
+the device (localStorage), so it works without a server, Supabase project, or
+internet connection. Meeting join links still open in the phone's browser.
+
+Build requirements: JDK 17, Android SDK Platform 34, Build Tools 34, and the
+Android command-line tools. Then:
+
+```bash
+npm ci
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+The debug APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
+A ready debug build is also supplied separately as `Studious-Ai-debug.apk`.
+Install it by transferring the file to the phone/tablet and allowing installs
+from that source (or use `adb install`). Debug builds are signed with the
+Android debug key; for distribution you would sign with your own key.
+
 ## Make it available on other devices
 
 Service workers and install prompts require **HTTPS or localhost**. For a quick

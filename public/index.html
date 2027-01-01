@@ -815,6 +815,10 @@
         toastTimer: null,
       };
 
+      const isNative = Boolean(
+        window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web'
+      );
+
       /* --------------------------------- helpers -------------------------------- */
 
       function h(tag, attrs = {}, children = []) {
@@ -888,7 +892,106 @@
         return shortDate.format(new Date(iso));
       }
 
+      const LOCAL_STORAGE_KEY = 'studious-ai:offline:v1';
+
+      function readLocalStore() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || 'null');
+          if (!raw || typeof raw !== 'object') return { meetings: [], notes: [] };
+          return {
+            meetings: Array.isArray(raw.meetings) ? raw.meetings : [],
+            notes: Array.isArray(raw.notes) ? raw.notes : [],
+          };
+        } catch {
+          return { meetings: [], notes: [] };
+        }
+      }
+
+      function writeLocalStore(store) {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(store));
+        } catch {
+          /* Ignore quota/private-mode failures; existing data stays visible. */
+        }
+      }
+
+      function localId() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+
+      async function localApi(path, options = {}) {
+        const method = (options.method || 'GET').toUpperCase();
+        const store = readLocalStore();
+
+        if (path === '/api/meetings') {
+          if (method === 'GET') return store.meetings;
+          if (method === 'POST') {
+            let body;
+            try {
+              body = JSON.parse(options.body || '{}');
+            } catch {
+              throw new Error('Invalid request body');
+            }
+            if (typeof body.title !== 'string' || !body.title.trim()) {
+              throw new Error('title is required');
+            }
+            if (
+              typeof body.meeting_time !== 'string' ||
+              Number.isNaN(Date.parse(body.meeting_time))
+            ) {
+              throw new Error('meeting_time must be an ISO date string');
+            }
+            const row = { ...body, id: localId(), created_at: new Date().toISOString() };
+            store.meetings.push(row);
+            writeLocalStore(store);
+            return row;
+          }
+          throw new Error('Method not allowed');
+        }
+
+        if (path === '/api/notes') {
+          if (method === 'GET') {
+            const query = new URLSearchParams(path.split('?')[1] || '');
+            const meetingId = query.get('meeting_id');
+            return meetingId
+              ? store.notes.filter((note) => String(note.meeting_id) === String(meetingId))
+              : store.notes;
+          }
+          if (method === 'POST') {
+            let body;
+            try {
+              body = JSON.parse(options.body || '{}');
+            } catch {
+              throw new Error('Invalid request body');
+            }
+            const content = typeof body.content === 'string' ? body.content.trim() : '';
+            if (!content) throw new Error('content is required');
+            const row = { ...body, content, id: localId(), created_at: new Date().toISOString() };
+            store.notes.push(row);
+            writeLocalStore(store);
+            return row;
+          }
+          throw new Error('Method not allowed');
+        }
+
+        const match = path.match(/^\/api\/(meetings|notes)\/([^/]+)$/);
+        if (match && method === 'DELETE') {
+          const id = decodeURIComponent(match[2]);
+          const key = match[1];
+          store[key] = store[key].filter((item) => String(item.id) !== id);
+          writeLocalStore(store);
+          return { success: true };
+        }
+
+        throw new Error('Not found');
+      }
+
       async function api(path, options = {}) {
+        if (isNative) return localApi(path, options);
+
         const headers = { Accept: 'application/json' };
         if (options.body) headers['Content-Type'] = 'application/json';
         Object.assign(headers, options.headers || {});
@@ -1140,10 +1243,6 @@
       });
 
       /* --------------------------------- install -------------------------------- */
-
-      const isNative = Boolean(
-        window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() !== 'web'
-      );
 
       const isStandalone = () =>
         window.matchMedia('(display-mode: standalone)').matches ||
