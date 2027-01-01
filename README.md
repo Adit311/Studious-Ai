@@ -105,6 +105,53 @@ See `desktop/README.md` for the available targets, signing notes, and the
 automated desktop test. macOS builds are unsigned/not notarized unless you add
 your own signing certificates, so Gatekeeper may block them on first run.
 
+## Studio (server mode): recordings, transcripts, summaries and Q&A
+
+Studio is a Fireflies-style pipeline that runs on the Node server, not inside
+the static APK/PWA. Start it with `npm start` (or `node server.js`), open
+http://localhost:3000, and use the **Studio** card. The badge should read
+"server ready". Without the server, meetings and notes still work offline;
+Studio shows a notice explaining what is unavailable.
+
+- **Record or upload.** Record in the browser (MediaRecorder) or upload an
+  audio/video file. The server stores the media, transcribes it, and derives a
+  summary, practice questions and a Q&A history.
+- **Transcription.** `TRANSCRIBE_PROVIDER=auto` (default) uses Groq Whisper
+  when `GROQ_API_KEY` is set (free tier), otherwise a local Whisper endpoint
+  when `WHISPER_URL` is set, or `mock` for a smoke test. Set
+  `TRANSCRIBE_PROVIDER=groq|local|mock` explicitly. No paid service is needed.
+- **Summaries and questions.** `LLM_PROVIDER=auto` (default) uses Groq
+  (`GROQ_API_KEY`, `GROQ_MODEL`) or Ollama (`OLLAMA_URL`, `OLLAMA_MODEL`) when
+  configured; otherwise a deterministic extractive summary/question generator
+  runs, so the demo and keyless installs still produce structured output.
+  Set `LLM_PROVIDER=fallback` to force the local generator.
+- **Grounded Q&A.** Answers use only the stored transcript. If the transcript
+  does not contain the answer, the API returns "Not found in the transcript."
+  Q&A history is stored per session and shown with the session.
+- **Google Meet bot.** Playwright joins a Meet link with a persistent,
+  already-signed-in browser profile, mutes the mic/camera, enables captions
+  when possible, saves the captions, and posts the transcript to the session.
+  See [`bot/README.md`](bot/README.md) for profile setup, consent/ToS notes,
+  and troubleshooting. The server route needs Playwright installed in `bot/`
+  (`cd bot && npm install && npx playwright install chromium`) and
+  `MEET_BOT_PROFILE_DIR` (or a `profile_dir` in the join request).
+  `STUDIO_BOT_TOKEN` optionally protects transcript imports.
+- **Demo.** "Try demo" creates a session with a built-in transcript and runs
+  the same summary/Q&A pipeline without audio or API keys. It is the fastest
+  way to verify the UI.
+
+Studio data lives on the server (`data/` by default; override with
+`STUDIO_DATA_DIR`): sessions, transcripts, summaries, Q&A history and uploads.
+Deleting a session deletes its audio file and any Meet transcript file. The
+Studio API has no built-in login: run it on localhost or behind your own
+authentication/reverse proxy, because anyone who can reach it can list, read,
+or delete sessions. The static APK/PWA cannot run this
+Node pipeline; use the desktop app with `node server.js` running, a self-hosted
+server, or another server-mode build. Desktop: start `node server.js` in the
+project and keep it running; the desktop shell proxies `/api/studio/*` and
+`/api/health` from its static server to `http://127.0.0.1:3000`
+(override with `STUDIO_API_URL`).
+
 ## Releases
 
 The [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
@@ -152,15 +199,25 @@ edits still need one.
 
 ## What's included
 
-- `public/index.html` — mobile-first UI (meetings + notes), install/offline UI.
+- `public/index.html` — mobile-first UI (meetings + notes + Studio recording,
+  transcript, summary, Q&A and practice questions), install/offline UI.
 - `public/manifest.webmanifest` — PWA manifest (standalone display, 192/512/
   maskable/apple-touch icons, shortcuts).
 - `public/sw.js` — service worker: precached app shell, offline navigation,
   network-first API reads with last-response fallback, update handling with a
   reload prompt.
 - `public/icons/` — generated PNG/SVG icons (`npm run gen:icons` regenerates).
-- `server.js` — Express API (`/api/meetings`, `/api/notes`, `/api/health`),
-  correct MIME types, and no-cache headers for `sw.js`/the app shell.
+- `server.js` — Express API (`/api/meetings`, `/api/notes`, `/api/studio/*`,
+  `/api/health`), static hosting, MIME types, and no-cache headers for
+  `sw.js`/the app shell. Loads a local `.env` when present.
+- `lib/store.js`, `lib/transcribe.js`, `lib/llm.js`, `lib/studio.js` —
+  session/audio storage, Groq or local transcription, summary/Q&A/question
+  generation with deterministic fallbacks, and request orchestration.
+- `bot/google-meet-bot.js` + `bot/README.md` — Playwright Meet bot with a
+  persistent profile, muted mic/camera, caption capture, transcript save and
+  optional server upload.
+- `test/studio.test.js` — API integration tests using mock transcription and
+  the fallback LLM (demo, upload/playback, grounded Q&A, delete, validation).
 
 ## Notes
 

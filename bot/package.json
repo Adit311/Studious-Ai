@@ -1,0 +1,20 @@
+{
+  "name": "studious-meet-bot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright bot that joins a Google Meet, captures captions, and feeds a Studious Studio session transcript.",
+  "main": "google-meet-bot.js",
+  "bin": {
+    "studious-meet-bot": "google-meet-bot.js"
+  },
+  "scripts": {
+    "start": "node google-meet-bot.js",
+    "install:browser": "playwright install chromium"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "playwright": "^1.49.0"
+  }
+}

@@ -660,6 +660,115 @@
     .item {
       animation: fade-up 0.18s ease both;
     }
+
+    /* Studio (server-mode recorder / transcript / summary / Q&A) */
+    #studioCard .studio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    #studioCard .studio-pane h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    #studioCard .studio-spaced {
+      margin-top: 18px;
+    }
+
+    #studioCard .transcript {
+      max-height: 280px;
+      margin: 8px 0 0;
+      padding: 12px;
+      overflow: auto;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.04);
+      font-size: 14px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #studioCard .summary-block {
+      margin: 8px 0 12px;
+    }
+
+    #studioCard .summary-block h4 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      opacity: 0.7;
+    }
+
+    #studioCard .summary-block ul,
+    #studioCard .summary-block p {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    #studioCard .summary-block p {
+      padding-left: 0;
+    }
+
+    #studioCard .questions,
+    #studioCard .qa-list {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+
+    #studioCard .qa-list {
+      padding-left: 0;
+      list-style: none;
+    }
+
+    #studioCard .qa-item {
+      padding: 8px 0;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    #studioCard .qa-q {
+      font-weight: 600;
+    }
+
+    #studioCard .qa-a {
+      margin-top: 4px;
+      white-space: pre-wrap;
+    }
+
+    #studioCard .studio-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 4px;
+    }
+
+    #studioCard .muted {
+      opacity: 0.7;
+    }
+
+    #studioCard .small {
+      font-size: 13px;
+    }
+
+    #studioCard code {
+      padding: 1px 4px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    #studioDetail {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(0, 0, 0, 0.08);
+    }
+
+    @media (max-width: 720px) {
+      #studioCard .studio-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -766,6 +875,126 @@
         <ul id="noteList" class="list"></ul>
         <p id="noteEmpty" class="empty" hidden>No notes yet. Add your first note above.</p>
         <p id="noteError" class="error" hidden></p>
+      </section>
+
+      <section class="card" id="studioCard" aria-labelledby="studioHeading">
+        <div class="card-head">
+          <h2 id="studioHeading">Studio <span id="studioMode" class="badge">checking server</span></h2>
+          <span class="spacer"></span>
+          <button id="studioRefresh" class="btn btn-ghost btn-small" type="button">Refresh</button>
+        </div>
+
+        <p id="studioServerBanner" class="banner banner-warn" hidden>
+          Studio needs the local Studious server for recording and transcription. In the desktop app, start
+          <code>node server.js</code> next to the app (or run it from the project) and reload. With the static
+          APK/PWA, Studio is unavailable without a server; meetings and notes keep working offline.
+        </p>
+
+        <div class="studio-grid">
+          <div class="studio-pane">
+            <h3>New session</h3>
+            <form id="studioForm" class="form">
+              <div class="field">
+                <label for="studioTitle">Title</label>
+                <input id="studioTitle" name="title" type="text" maxlength="120" placeholder="Design review" required />
+              </div>
+              <div class="form-row">
+                <div class="field">
+                  <label for="studioSource">Source</label>
+                  <select id="studioSource">
+                    <option value="upload">Upload file</option>
+                    <option value="record">Record in browser</option>
+                    <option value="meet">Google Meet link</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="studioMeetingUrl">Meet link</label>
+                  <input id="studioMeetingUrl" type="url" placeholder="https://meet.google.com/abc-defg-hij" disabled />
+                </div>
+              </div>
+              <div class="field" id="studioFileField">
+                <label for="studioFile">Audio / video</label>
+                <input id="studioFile" type="file" accept="audio/*,video/*" />
+              </div>
+              <div class="form-actions">
+                <button id="studioCreate" class="btn btn-primary btn-small" type="submit">Create session</button>
+                <button id="studioRecord" class="btn btn-ghost btn-small" type="button" hidden>● Record</button>
+                <button id="studioStop" class="btn btn-ghost btn-small" type="button" hidden>■ Stop</button>
+                <button id="studioDemo" class="btn btn-ghost btn-small" type="button">Try demo</button>
+              </div>
+            </form>
+            <p id="studioFormStatus" class="muted small" role="status" aria-live="polite"></p>
+            <p id="studioFormError" class="error" hidden></p>
+          </div>
+
+          <div class="studio-pane">
+            <h3>Sessions</h3>
+            <ul id="studioList" class="list"></ul>
+            <p id="studioListEmpty" class="empty" hidden>No Studio sessions yet.</p>
+          </div>
+        </div>
+
+        <div id="studioDetail" hidden>
+          <div class="card-head">
+            <div>
+              <h3 id="studioDetailTitle">Session</h3>
+              <p id="studioDetailMeta" class="item-meta"></p>
+            </div>
+            <span class="spacer"></span>
+            <button id="studioDelete" class="btn btn-ghost btn-small" type="button">Delete</button>
+          </div>
+
+          <div class="studio-actions">
+            <button id="studioTranscribe" class="btn btn-ghost btn-small" type="button" hidden>Transcribe</button>
+            <button id="studioSummarize" class="btn btn-ghost btn-small" type="button" hidden>Summarize</button>
+            <button id="studioQuestions" class="btn btn-ghost btn-small" type="button" hidden>Questions</button>
+            <button id="studioJoin" class="btn btn-primary btn-small" type="button" hidden>Join with Meet bot</button>
+            <button id="studioStopBot" class="btn btn-ghost btn-small" type="button" hidden>Stop bot</button>
+            <button id="studioUpload" class="btn btn-ghost btn-small" type="button" hidden>Upload audio</button>
+            <input id="studioUploadFile" type="file" accept="audio/*,video/*" hidden />
+          </div>
+          <p id="studioBotInfo" class="muted small"></p>
+
+          <div class="studio-grid">
+            <div class="studio-pane">
+              <h3>Transcript</h3>
+              <audio id="studioAudio" controls hidden></audio>
+              <pre id="studioTranscript" class="transcript"></pre>
+              <p id="studioTranscriptEmpty" class="empty" hidden>No transcript yet.</p>
+              <details>
+                <summary>Import transcript text</summary>
+                <form id="studioImportForm" class="form">
+                  <div class="field">
+                    <label for="studioImportText">Transcript</label>
+                    <textarea id="studioImportText" rows="6" placeholder="Paste meeting text…" required></textarea>
+                  </div>
+                  <div class="form-actions">
+                    <button class="btn btn-primary btn-small" type="submit">Import &amp; summarize</button>
+                  </div>
+                </form>
+              </details>
+            </div>
+
+            <div class="studio-pane">
+              <h3>Summary</h3>
+              <div id="studioSummary"></div>
+              <h3 class="studio-spaced">Practice questions</h3>
+              <ol id="studioQuestionsList" class="questions"></ol>
+              <p id="studioQuestionsEmpty" class="empty" hidden>No practice questions yet.</p>
+              <h3 class="studio-spaced">Ask about the transcript</h3>
+              <form id="studioQaForm" class="form">
+                <div class="field">
+                  <label for="studioQuestion">Question</label>
+                  <input id="studioQuestion" type="text" maxlength="500" placeholder="Who owns the migration?" required />
+                </div>
+                <div class="form-actions">
+                  <button class="btn btn-primary btn-small" type="submit">Ask</button>
+                </div>
+              </form>
+              <div id="studioQa" class="qa-list"></div>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -1452,6 +1681,853 @@
       setupServiceWorker();
       updateNetworkStatus();
       refresh();
+    })();
+  </script>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Studio is server-mode: recording, transcription, summaries, grounded
+      // Q&A and practice questions are produced by /api/studio/* on the
+      // Node server. The existing meetings/notes flow above is untouched.
+      const card = document.getElementById('studioCard');
+      if (!card) return;
+
+      const $ = (id) => document.getElementById(id);
+      const TERMINAL = new Set(['ready', 'error']);
+
+      const state = {
+        available: false,
+        sessions: [],
+        current: null,
+        pollTimer: null,
+        transcribedAt: 0,
+        recording: false,
+        recorder: null,
+        chunks: [],
+        recordSessionId: null,
+        recordStartedAt: 0,
+        recordTimer: null,
+      };
+
+      function setMessage(id, message) {
+        const element = $(id);
+        if (element) element.textContent = message || '';
+      }
+
+      function showError(id, message) {
+        const element = $(id);
+        if (!element) return;
+        element.textContent = message || '';
+        element.hidden = !message;
+      }
+
+      function signal(timeoutMs) {
+        if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs);
+        return undefined;
+      }
+
+      function longSignal() {
+        return signal(180000);
+      }
+
+      async function request(pathname, options = {}) {
+        const init = { cache: 'no-store', ...options };
+        if (!init.signal) init.signal = signal(4000);
+        const response = await fetch(pathname, init);
+        const raw = await response.text();
+        let body = null;
+        try {
+          body = raw ? JSON.parse(raw) : null;
+        } catch {
+          body = raw;
+        }
+        if (!response.ok) {
+          const message = body && typeof body === 'object' && body.error
+            ? body.error
+            : `Request failed (${response.status})`;
+          const error = new Error(message);
+          error.status = response.status;
+          throw error;
+        }
+        return body;
+      }
+
+      function setBusy(button, busy, label) {
+        if (!button) return;
+        if (busy) {
+          if (!button.dataset.originalLabel) button.dataset.originalLabel = button.textContent;
+          button.textContent = label || 'Working…';
+          button.disabled = true;
+        } else {
+          button.disabled = false;
+          if (button.dataset.originalLabel) {
+            button.textContent = button.dataset.originalLabel;
+            delete button.dataset.originalLabel;
+          }
+        }
+      }
+
+      function formatDate(value) {
+        const time = Date.parse(value);
+        return Number.isNaN(time) ? String(value || '') : new Date(time).toLocaleString();
+      }
+
+      async function checkServer() {
+        try {
+          const health = await request('/api/health');
+          if (!health || health.studio === false) throw new Error('Studio is disabled on this server');
+          await request('/api/studio/sessions');
+          state.available = true;
+          const badge = $('studioMode');
+          if (badge) {
+            badge.textContent = 'server ready';
+            badge.title = 'The Studious server is reachable';
+          }
+          const banner = $('studioServerBanner');
+          if (banner) banner.hidden = true;
+          return true;
+        } catch (error) {
+          state.available = false;
+          const badge = $('studioMode');
+          if (badge) {
+            badge.textContent = 'server off';
+            badge.title = error.message;
+          }
+          const banner = $('studioServerBanner');
+          if (banner) banner.hidden = false;
+          return false;
+        }
+      }
+
+      function renderSessions() {
+        const list = $('studioList');
+        if (!list) return;
+        list.textContent = '';
+        const empty = $('studioListEmpty');
+        if (empty) empty.hidden = state.sessions.length > 0;
+
+        state.sessions.forEach((session) => {
+          const item = document.createElement('li');
+          item.className = 'item';
+
+          const main = document.createElement('div');
+          main.className = 'item-main';
+
+          const title = document.createElement('div');
+          title.className = 'item-title';
+          title.textContent = session.title || 'Untitled session';
+
+          const meta = document.createElement('div');
+          meta.className = 'item-meta';
+          const parts = [session.source || 'upload', session.status || 'created'];
+          if (session.duration_seconds) parts.push(`${Math.round(session.duration_seconds / 60)} min`);
+          if (session.transcript_chars) parts.push(`${session.transcript_chars} char transcript`);
+          if (session.has_summary) parts.push('summarized');
+          if (session.has_questions) parts.push('questions');
+          meta.textContent = parts.join(' • ');
+
+          main.append(title, meta);
+          item.appendChild(main);
+
+          const actions = document.createElement('div');
+          actions.className = 'item-actions';
+
+          const open = document.createElement('button');
+          open.type = 'button';
+          open.className = 'btn btn-primary btn-small';
+          open.textContent = 'Open';
+          open.addEventListener('click', () => openSession(session.id));
+
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.className = 'btn btn-ghost btn-small';
+          remove.textContent = 'Delete';
+          remove.addEventListener('click', () => deleteSession(session.id, session.title));
+
+          actions.append(open, remove);
+          item.appendChild(actions);
+          list.appendChild(item);
+        });
+      }
+
+      function renderSummary(summary) {
+        const container = $('studioSummary');
+        if (!container) return;
+        container.textContent = '';
+
+        if (!summary) {
+          container.textContent = 'No summary yet. Click Summarize.';
+          return;
+        }
+
+        const blocks = [
+          ['Overview', summary.overview ? [summary.overview] : []],
+          ['Key points', summary.key_points || []],
+          ['Action items', summary.action_items || []],
+          ['Definitions / formulas', summary.definitions_formulas || []],
+        ];
+
+        blocks.forEach(([heading, items]) => {
+          if (!items || items.length === 0) return;
+          const block = document.createElement('div');
+          block.className = 'summary-block';
+          const label = document.createElement('h4');
+          label.textContent = heading;
+          block.appendChild(label);
+
+          if (heading === 'Overview') {
+            const paragraph = document.createElement('p');
+            paragraph.textContent = items[0];
+            block.appendChild(paragraph);
+          } else {
+            const list = document.createElement('ul');
+            items.forEach((entry) => {
+              const item = document.createElement('li');
+              item.textContent = entry;
+              list.appendChild(item);
+            });
+            block.appendChild(list);
+          }
+
+          container.appendChild(block);
+        });
+
+        if (container.childElementCount === 0) {
+          container.textContent = 'Summary has no readable details yet.';
+        }
+      }
+
+      function renderQuestions(questions) {
+        const list = $('studioQuestionsList');
+        if (!list) return;
+        list.textContent = '';
+        const empty = $('studioQuestionsEmpty');
+        if (empty) empty.hidden = Array.isArray(questions) && questions.length > 0;
+
+        (questions || []).forEach((question) => {
+          const item = document.createElement('li');
+          item.textContent = question;
+          list.appendChild(item);
+        });
+      }
+
+      function renderQa(entries) {
+        const box = $('studioQa');
+        if (!box) return;
+        box.textContent = '';
+
+        (entries || []).forEach((entry) => {
+          const item = document.createElement('div');
+          item.className = 'qa-item';
+
+          const question = document.createElement('div');
+          question.className = 'qa-q';
+          question.textContent = `Q: ${entry.question}`;
+
+          const answer = document.createElement('div');
+          answer.className = 'qa-a';
+          answer.textContent = `A: ${entry.answer}`;
+
+          item.append(question, answer);
+          box.appendChild(item);
+        });
+      }
+
+      function renderDetail() {
+        const session = state.current;
+        const detail = $('studioDetail');
+        if (!session || !detail) return;
+        detail.hidden = false;
+
+        $('studioDetailTitle').textContent = session.title || 'Untitled session';
+
+        const metaParts = [session.source || 'upload', session.status || 'created'];
+        if (session.duration_seconds) metaParts.push(`${Math.round(session.duration_seconds / 60)} min`);
+        if (session.created_at) metaParts.push(formatDate(session.created_at));
+        if (session.bot && session.bot.status && session.bot.status !== 'idle') {
+          metaParts.push(`bot: ${session.bot.status}`);
+        }
+        $('studioDetailMeta').textContent = metaParts.join(' • ');
+
+        const hasAudio = Boolean(session.audio);
+        const audio = $('studioAudio');
+        audio.hidden = !hasAudio;
+        if (hasAudio) {
+          audio.src = session.audio_url || '';
+          audio.load();
+        }
+
+        const transcript = session.transcript || '';
+        $('studioTranscript').textContent = transcript;
+        $('studioTranscriptEmpty').hidden = Boolean(transcript.trim());
+
+        renderSummary(session.summary);
+        renderQuestions(session.questions);
+        renderQa(session.qa);
+
+        $('studioTranscribe').hidden = !(hasAudio && !transcript.trim());
+        $('studioSummarize').hidden = !(transcript.trim() && !session.summary);
+        $('studioQuestions').hidden = !(transcript.trim() && (!session.questions || session.questions.length === 0));
+        $('studioJoin').hidden = !session.meeting_url;
+        $('studioUpload').hidden = hasAudio;
+
+        const botBusy = Boolean(session.bot && (session.bot.status === 'starting' || session.bot.status === 'running'));
+        $('studioStopBot').hidden = !botBusy;
+
+        if (session.bot && session.bot.error) {
+          $('studioBotInfo').textContent = `Bot: ${session.bot.status} — ${session.bot.error}`;
+        } else if (session.bot && session.bot.status && session.bot.status !== 'idle') {
+          const started = session.bot.started_at ? ` (started ${formatDate(session.bot.started_at)})` : '';
+          $('studioBotInfo').textContent = `Bot: ${session.bot.status}${started}`;
+        } else {
+          $('studioBotInfo').textContent = '';
+        }
+      }
+
+      function stopPolling() {
+        if (state.pollTimer) clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+
+      function startPolling() {
+        stopPolling();
+        state.transcribedAt = 0;
+        state.pollTimer = setInterval(async () => {
+          if (!state.current) {
+            stopPolling();
+            return;
+          }
+
+          try {
+            const session = await request(`/api/studio/sessions/${encodeURIComponent(state.current.id)}`);
+            state.current = session;
+            renderDetail();
+
+            const botBusy = Boolean(session.bot && (session.bot.status === 'starting' || session.bot.status === 'running'));
+            if (botBusy) return;
+            if (TERMINAL.has(session.status)) {
+              stopPolling();
+              return;
+            }
+            if (session.status === 'created' && !session.audio) {
+              stopPolling();
+              return;
+            }
+            if (session.status === 'transcribed') {
+              if (!session.summary || !(session.questions || []).length) {
+                if (!state.transcribedAt) state.transcribedAt = Date.now();
+                if (Date.now() - state.transcribedAt > 30000) stopPolling();
+              } else {
+                state.transcribedAt = 0;
+                stopPolling();
+              }
+            }
+          } catch {
+            /* The server may be restarting; keep polling. */
+          }
+        }, 2500);
+      }
+
+      function pollUntil(id, timeoutMs) {
+        return new Promise((resolve) => {
+          const started = Date.now();
+
+          const tick = async () => {
+            if (Date.now() - started > timeoutMs) {
+              resolve(null);
+              return;
+            }
+
+            try {
+              const session = await request(`/api/studio/sessions/${encodeURIComponent(id)}`);
+              if (state.current && state.current.id === id) {
+                state.current = session;
+                renderDetail();
+              }
+              if (TERMINAL.has(session.status)) {
+                resolve(session);
+                return;
+              }
+              if (session.status === 'ready') {
+                resolve(session);
+                return;
+              }
+            } catch {
+              /* retry until the timeout */
+            }
+
+            setTimeout(tick, 1500);
+          };
+
+          tick();
+        });
+      }
+
+      async function openSession(id) {
+        try {
+          state.current = await request(`/api/studio/sessions/${encodeURIComponent(id)}`);
+          renderDetail();
+          startPolling();
+          $('studioDetail').hidden = false;
+          $('studioDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (error) {
+          showError('studioFormError', error.message);
+        }
+      }
+
+      async function refreshSessions() {
+        if (!state.available) return;
+        try {
+          state.sessions = await request('/api/studio/sessions');
+          renderSessions();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        }
+      }
+
+      async function refreshAll() {
+        if (!(await checkServer())) return;
+        await refreshSessions();
+        if (state.current) {
+          try {
+            state.current = await request(`/api/studio/sessions/${encodeURIComponent(state.current.id)}`);
+            renderDetail();
+          } catch {
+            /* keep the current view */
+          }
+        }
+      }
+
+      async function uploadAudio(id, blob, filename) {
+        const updated = await request(`/api/studio/sessions/${encodeURIComponent(id)}/audio`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': blob.type || 'application/octet-stream',
+            'X-File-Name': filename || 'audio',
+            'X-Duration-Seconds': '0',
+          },
+          body: blob,
+          signal: longSignal(),
+        });
+        if (state.current && state.current.id === id) {
+          state.current = updated;
+          renderDetail();
+        }
+        return updated;
+      }
+
+      async function runDemo() {
+        if (!state.available) {
+          showError('studioFormError', 'Studio server is unavailable. See the banner above.');
+          return;
+        }
+        showError('studioFormError', '');
+        setMessage('studioFormStatus', 'Creating demo…');
+        try {
+          const demo = await request('/api/studio/demo', { method: 'POST', signal: longSignal() });
+          state.current = demo;
+          renderDetail();
+          $('studioDetail').hidden = false;
+          setMessage('studioFormStatus', 'Building summary and practice questions…');
+          await pollUntil(demo.id, 60000);
+          await refreshSessions();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        }
+      }
+
+      async function onSubmit(event) {
+        event.preventDefault();
+        if (!state.available) {
+          showError('studioFormError', 'Studio server is unavailable. See the banner above.');
+          return;
+        }
+
+        showError('studioFormError', '');
+        const title = $('studioTitle').value.trim();
+        const source = $('studioSource').value;
+        const meetingUrl = $('studioMeetingUrl').value.trim();
+        const file = $('studioFile').files && $('studioFile').files[0];
+
+        if (source === 'meet' && !meetingUrl) {
+          showError('studioFormError', 'A Google Meet link is required for a Meet session.');
+          return;
+        }
+        if (source === 'upload' && !file) {
+          showError('studioFormError', 'Choose an audio or video file.');
+          return;
+        }
+        if (source === 'record' && !state.recording) {
+          showError('studioFormError', 'Use Record to capture audio first.');
+          return;
+        }
+        if (source === 'record' && state.recording) {
+          showError('studioFormError', 'Stop the current recording before creating another session.');
+          return;
+        }
+
+        setMessage('studioFormStatus', 'Creating session…');
+        try {
+          const created = await request('/api/studio/sessions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, source, meeting_url: source === 'meet' ? meetingUrl : null }),
+          });
+
+          state.current = created;
+          renderDetail();
+          $('studioDetail').hidden = false;
+          setMessage('studioFormStatus', `Session created: ${created.title}`);
+
+          if (source === 'upload') {
+            setMessage('studioFormStatus', 'Uploading audio…');
+            await uploadAudio(created.id, file, file.name);
+            setMessage('studioFormStatus', 'Transcribing…');
+            await pollUntil(created.id, 120000);
+            await refreshSessions();
+          } else if (source === 'meet') {
+            setMessage('studioFormStatus', 'Meet session ready. Start the bot when the meeting begins.');
+            await refreshSessions();
+          }
+        } catch (error) {
+          showError('studioFormError', error.message);
+          setMessage('studioFormStatus', '');
+        }
+      }
+
+      function applySourceUI() {
+        const source = $('studioSource').value;
+        $('studioFileField').hidden = source !== 'upload';
+        $('studioMeetingUrl').required = source === 'meet';
+        $('studioMeetingUrl').disabled = source !== 'meet';
+        $('studioCreate').hidden = source === 'record' && !state.recording;
+
+        if (state.recording) {
+          $('studioRecord').hidden = true;
+          $('studioStop').hidden = false;
+          return;
+        }
+
+        if (source === 'record') {
+          $('studioRecord').hidden = false;
+          $('studioStop').hidden = true;
+        } else {
+          $('studioRecord').hidden = true;
+          $('studioStop').hidden = true;
+        }
+      }
+
+      function onSourceChange() {
+        if (state.recording) {
+          $('studioSource').value = 'record';
+          setMessage('studioFormStatus', 'Stop the current recording before changing the source.');
+          applySourceUI();
+          return;
+        }
+        applySourceUI();
+      }
+
+      async function startRecording() {
+        if (!state.available) {
+          showError('studioFormError', 'Studio server is unavailable. See the banner above.');
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder === 'undefined') {
+          showError('studioFormError', 'Recording is not available in this browser. Use Upload instead.');
+          return;
+        }
+        if (state.recording) return;
+
+        try {
+          if (!state.recordSessionId) {
+            const title = $('studioTitle').value.trim() || 'Browser recording';
+            const created = await request('/api/studio/sessions', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title, source: 'record' }),
+            });
+            state.recordSessionId = created.id;
+          }
+
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const recorder = new MediaRecorder(stream);
+          state.chunks = [];
+
+          recorder.ondataavailable = (event) => {
+            if (event.data && event.data.size) state.chunks.push(event.data);
+          };
+
+          recorder.onstop = async () => {
+            stream.getTracks().forEach((track) => track.stop());
+            state.recording = false;
+            $('studioSource').value = 'upload';
+            applySourceUI();
+            if (state.recordTimer) clearInterval(state.recordTimer);
+            state.recordTimer = null;
+
+            const id = state.recordSessionId;
+            setMessage('studioFormStatus', 'Uploading recording…');
+            try {
+              const blob = new Blob(state.chunks, { type: recorder.mimeType || 'audio/webm' });
+              const updated = await uploadAudio(id, blob, 'recording.webm');
+              state.recordSessionId = null;
+              if (!state.current || state.current.id !== id) {
+                state.current = updated;
+                renderDetail();
+                $('studioDetail').hidden = false;
+              }
+              setMessage('studioFormStatus', 'Recording uploaded and transcribed.');
+              await pollUntil(id, 120000);
+              await refreshSessions();
+            } catch (error) {
+              showError('studioFormError', error.message);
+            }
+          };
+
+          recorder.start();
+          state.recorder = recorder;
+          state.recording = true;
+          state.recordStartedAt = Date.now();
+          $('studioRecord').hidden = true;
+          $('studioStop').hidden = false;
+          setMessage('studioFormStatus', 'Recording… click Stop when finished.');
+
+          state.recordTimer = setInterval(() => {
+            const seconds = Math.round((Date.now() - state.recordStartedAt) / 1000);
+            setMessage('studioFormStatus', `Recording… ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
+          }, 1000);
+        } catch (error) {
+          showError('studioFormError', error.message || 'Could not start recording.');
+        }
+      }
+
+      function stopRecording() {
+        if (state.recorder && state.recorder.state !== 'inactive') state.recorder.stop();
+      }
+
+      async function transcribe() {
+        if (!state.current) return;
+        const button = $('studioTranscribe');
+        setBusy(button, true, 'Transcribing…');
+        try {
+          await request(`/api/studio/sessions/${state.current.id}/transcribe`, { method: 'POST', signal: longSignal() });
+          setMessage('studioFormStatus', 'Transcribing…');
+          await pollUntil(state.current.id, 180000);
+          await refreshSessions();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function summarize() {
+        if (!state.current) return;
+        const button = $('studioSummarize');
+        setBusy(button, true, 'Summarizing…');
+        try {
+          const session = await request(`/api/studio/sessions/${state.current.id}/summarize`, {
+            method: 'POST',
+            signal: longSignal(),
+          });
+          state.current = session;
+          renderDetail();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function generateQuestions() {
+        if (!state.current) return;
+        const button = $('studioQuestions');
+        setBusy(button, true, 'Generating…');
+        try {
+          const session = await request(`/api/studio/sessions/${state.current.id}/questions`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ count: 5 }),
+            signal: longSignal(),
+          });
+          state.current = session;
+          renderDetail();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function askQuestion(event) {
+        event.preventDefault();
+        if (!state.current) return;
+        const question = $('studioQuestion').value.trim();
+        if (!question) return;
+
+        const button = event.submitter || $('studioQaForm').querySelector('button[type="submit"]');
+        showError('studioFormError', '');
+        setBusy(button, true, 'Asking…');
+        try {
+          const result = await request(`/api/studio/sessions/${state.current.id}/qa`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ question }),
+            signal: longSignal(),
+          });
+          state.current = result.session;
+          renderDetail();
+          $('studioQuestion').value = '';
+        } catch (error) {
+          showError('studioFormError', error.message);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function importTranscript(event) {
+        event.preventDefault();
+        if (!state.current) return;
+        const transcript = $('studioImportText').value.trim();
+        if (!transcript) return;
+
+        const button = event.submitter || $('studioImportForm').querySelector('button[type="submit"]');
+        showError('studioFormError', '');
+        setBusy(button, true, 'Importing…');
+        try {
+          await request(`/api/studio/sessions/${state.current.id}/transcript`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ transcript, source: 'manual' }),
+            signal: longSignal(),
+          });
+          setMessage('studioFormStatus', 'Importing transcript and deriving summary…');
+          await pollUntil(state.current.id, 180000);
+          await refreshSessions();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function joinBot() {
+        if (!state.current) return;
+        const button = $('studioJoin');
+        setBusy(button, true, 'Starting bot…');
+        try {
+          const session = await request(`/api/studio/sessions/${state.current.id}/join`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({}),
+            signal: longSignal(),
+          });
+          state.current = session;
+          renderDetail();
+          setMessage('studioFormStatus', 'Meet bot starting. Join the meeting in the bot profile when prompted.');
+          await pollBot();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        } finally {
+          setBusy(button, false);
+        }
+      }
+
+      async function pollBot() {
+        if (!state.current) return;
+        try {
+          const session = await request(`/api/studio/sessions/${encodeURIComponent(state.current.id)}`);
+          state.current = session;
+          renderDetail();
+
+          const bot = session.bot || {};
+          if (bot.status === 'ended' || bot.status === 'error') {
+            if (session.transcript) {
+              setMessage('studioFormStatus', 'Bot finished. Waiting for the server to derive the summary…');
+              await pollUntil(session.id, 60000);
+            }
+            return;
+          }
+          setTimeout(pollBot, 3000);
+        } catch {
+          setTimeout(pollBot, 3000);
+        }
+      }
+
+      async function stopBot() {
+        if (!state.current) return;
+        try {
+          await request(`/api/studio/sessions/${state.current.id}/stop`, { method: 'POST' });
+          setMessage('studioFormStatus', 'Stopping bot…');
+          setTimeout(pollBot, 1500);
+        } catch (error) {
+          showError('studioFormError', error.message);
+        }
+      }
+
+      async function deleteSession(id, title) {
+        if (!window.confirm(`Delete "${title}" and its audio? This cannot be undone.`)) return;
+        try {
+          await request(`/api/studio/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          if (state.current && state.current.id === id) {
+            state.current = null;
+            $('studioDetail').hidden = true;
+            stopPolling();
+          }
+          await refreshSessions();
+        } catch (error) {
+          showError('studioFormError', error.message);
+        }
+      }
+
+      async function boot() {
+        $('studioForm').addEventListener('submit', onSubmit);
+        $('studioSource').addEventListener('change', onSourceChange);
+        $('studioDemo').addEventListener('click', runDemo);
+        $('studioRecord').addEventListener('click', startRecording);
+        $('studioStop').addEventListener('click', stopRecording);
+        $('studioTranscribe').addEventListener('click', transcribe);
+        $('studioSummarize').addEventListener('click', summarize);
+        $('studioQuestions').addEventListener('click', generateQuestions);
+        $('studioQaForm').addEventListener('submit', askQuestion);
+        $('studioImportForm').addEventListener('submit', importTranscript);
+        $('studioJoin').addEventListener('click', joinBot);
+        $('studioStopBot').addEventListener('click', stopBot);
+        $('studioUpload').addEventListener('click', () => $('studioUploadFile').click());
+        $('studioUploadFile').addEventListener('change', async () => {
+          const file = $('studioUploadFile').files && $('studioUploadFile').files[0];
+          if (!file || !state.current) return;
+          showError('studioFormError', '');
+          setMessage('studioFormStatus', 'Uploading audio…');
+          try {
+            await uploadAudio(state.current.id, file, file.name);
+            setMessage('studioFormStatus', 'Transcribing…');
+            await pollUntil(state.current.id, 120000);
+            await refreshSessions();
+          } catch (error) {
+            showError('studioFormError', error.message);
+          } finally {
+            $('studioUploadFile').value = '';
+          }
+        });
+        $('studioDelete').addEventListener('click', () => {
+          if (state.current) deleteSession(state.current.id, state.current.title);
+        });
+        $('studioRefresh').addEventListener('click', refreshAll);
+
+        applySourceUI();
+        await checkServer();
+        if (state.available) {
+          await refreshSessions();
+          if (new URLSearchParams(window.location.search).has('studio')) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      }
+
+      boot();
     })();
   </script>
 </body>

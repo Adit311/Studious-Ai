@@ -2,6 +2,39 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
+// The desktop shell is static. When a Studious API server (node server.js) is
+// running on 127.0.0.1:3000, proxy /api/health and /api/studio/* to it so the
+// Studio UI works inside the desktop app without bundling Node/Express there.
+const API_URL = process.env.STUDIO_API_URL || 'http://127.0.0.1:3000';
+
+function proxyApi(req, res) {
+  const target = new URL(req.url, API_URL);
+  const headers = { ...req.headers, host: target.host };
+  delete headers.connection;
+
+  const proxy = http.request(
+    target,
+    { method: req.method, headers },
+    (proxyRes) => {
+      res.writeHead(proxyRes.statusCode, proxyRes.headers);
+      proxyRes.pipe(res);
+    }
+  );
+
+  proxy.on('error', () => {
+    if (res.headersSent) {
+      res.destroy();
+      return;
+    }
+    res.writeHead(502, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      error: `Studio API server is not reachable at ${API_URL}. Start "node server.js" in the project and reload.`,
+    }));
+  });
+
+  req.pipe(proxy);
+}
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -37,6 +70,11 @@ function createStaticServer(publicDir, baseOrigin) {
     }
 
     if (pathname === '/') pathname = '/index.html';
+
+    if (pathname === '/api/health' || pathname.startsWith('/api/studio/')) {
+      proxyApi(req, res);
+      return;
+    }
 
     const filePath = path.resolve(publicDir, `.${pathname}`);
     if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {

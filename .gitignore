@@ -6,3 +6,4 @@ desktop/public/
 .env.*
 !.env.example
 npm-debug.log*
+data/

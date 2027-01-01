@@ -1,17 +1,52 @@
 const express = require('express');
+const fs = require('fs');
 const http = require('http');
 const https = require('https');
 const path = require('path');
+const { spawn } = require('child_process');
+
+// Load a local .env when present so "cp .env.example .env" works with
+// `npm start`. Existing environment variables always win.
+function loadEnvFile() {
+  const envPath = path.join(__dirname, '.env');
+  let contents;
+  try {
+    contents = fs.readFileSync(envPath, 'utf8');
+  } catch {
+    return;
+  }
+
+  contents.split(/\r?\n/).forEach((line) => {
+    const match = line.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*)$/);
+    if (!match) return;
+    const key = match[1];
+    if (process.env[key] !== undefined) return;
+    let value = match[2].trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    process.env[key] = value;
+  });
+}
+
+loadEnvFile();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const INDEX_HTML = path.join(PUBLIC_DIR, 'index.html');
+const STUDIO_DATA_DIR = process.env.STUDIO_DATA_DIR || path.join(__dirname, 'data');
+const BOT_SCRIPT = path.join(__dirname, '..', 'bot', 'google-meet-bot.js');
+
+const studio = require('./lib/studio');
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_KEY;
 
-app.use(express.json({ limit: '256kb' }));
+app.use(express.json({ limit: '2mb' }));
 
 /* ------------------------------- Supabase helper ------------------------------ */
 
@@ -202,6 +237,252 @@ app.post('/api/notes', async (req, res) => {
   }
 });
 
+/* ---------------------------------- Studio --------------------------------- */
+
+const activeBots = new Map();
+
+function studioError(res, error) {
+  const status = Number(error && error.status) || 500;
+  return res.status(status).json({ error: error && error.message ? error.message : 'Studio request failed' });
+}
+
+function isGoogleMeetUrl(value) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'https:' &&
+      (url.hostname === 'meet.google.com' || url.hostname.endsWith('.meet.google.com'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function botDependenciesReady() {
+  return fs.existsSync(path.join(__dirname, '..', 'bot', 'node_modules', 'playwright'));
+}
+
+app.get('/api/studio/sessions', (req, res) => {
+  try {
+    res.json(studio.listSessions());
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions', (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (typeof body.title !== 'string' || !body.title.trim()) {
+      return res.status(400).json({ error: 'title is required' });
+    }
+    const source = ['upload', 'record', 'meet', 'demo'].includes(body.source) ? body.source : 'upload';
+    if (source === 'meet' && !isGoogleMeetUrl(body.meeting_url)) {
+      return res.status(400).json({ error: 'A valid https://meet.google.com/ meeting link is required when source is meet' });
+    }
+    const session = studio.createSession({
+      title: body.title,
+      source,
+      meetingUrl: body.meeting_url || null,
+    });
+    res.status(201).json(session);
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.get('/api/studio/sessions/:id', (req, res) => {
+  const session = studio.getSessionDetail(req.params.id);
+  if (!session) return res.status(404).json({ error: 'Session not found' });
+  res.json(session);
+});
+
+app.post('/api/studio/sessions/:id/audio', express.raw({ type: () => true, limit: '512mb' }), async (req, res) => {
+  try {
+    const session = studio.getSessionDetail(req.params.id);
+    if (!session) return res.status(404).json({ error: 'Session not found' });
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      return res.status(400).json({ error: 'Empty audio body' });
+    }
+    const filename = req.headers['x-file-name'] || 'audio';
+    const mime = req.headers['content-type'] || 'application/octet-stream';
+    const duration = Number(req.headers['x-duration-seconds'] || 0);
+    const updated = await studio.attachAudio(
+      req.params.id,
+      req.body,
+      { filename, mime, durationSeconds: Number.isFinite(duration) ? duration : 0 }
+    );
+    res.status(202).json(updated);
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.get('/api/studio/sessions/:id/audio', (req, res) => {
+  const session = studio.getSessionDetail(req.params.id);
+  if (!session || !session.audio) return res.status(404).json({ error: 'Audio not found' });
+  const filePath = studio.getAudioFilePath(req.params.id);
+  if (!filePath || !fs.existsSync(filePath)) return res.status(404).json({ error: 'Audio file not found' });
+  res.setHeader('Content-Type', session.audio.mime || 'application/octet-stream');
+  res.setHeader('Content-Length', session.audio.size_bytes);
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Content-Disposition', session.audio.mime === 'application/octet-stream' ? 'attachment' : 'inline');
+  fs.createReadStream(filePath).on('error', () => res.destroy()).pipe(res);
+});
+
+app.post('/api/studio/sessions/:id/transcribe', async (req, res) => {
+  try {
+    await studio.startTranscription(req.params.id);
+    res.status(202).json(studio.getSessionDetail(req.params.id));
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions/:id/summarize', async (req, res) => {
+  try {
+    res.json(await studio.summarizeSession(req.params.id));
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions/:id/questions', async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const count = Number(body.count) || 5;
+    res.json(await studio.generateQuestionsSession(req.params.id, count));
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions/:id/qa', async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    res.json(await studio.askQuestion(req.params.id, body.question));
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions/:id/transcript', async (req, res) => {
+  try {
+    if (process.env.STUDIO_BOT_TOKEN && req.get('x-bot-token') !== process.env.STUDIO_BOT_TOKEN) {
+      return res.status(401).json({ error: 'Invalid bot token' });
+    }
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (typeof body.transcript !== 'string') return res.status(400).json({ error: 'transcript is required' });
+    await studio.importTranscript(req.params.id, body.transcript, body.source || 'meet');
+    res.status(202).json(studio.getSessionDetail(req.params.id));
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions/:id/join', (req, res) => {
+  try {
+    const session = studio.getSessionDetail(req.params.id);
+    if (!session) return res.status(404).json({ error: 'Session not found' });
+    if (session.bot && (session.bot.status === 'running' || session.bot.status === 'starting')) {
+      return res.status(409).json({ error: 'A Meet bot is already running for this session' });
+    }
+    const url = session.meeting_url || (req.body && req.body.meeting_url);
+    if (!isGoogleMeetUrl(url)) return res.status(400).json({ error: 'A valid https://meet.google.com/ meeting link is required' });
+    const profileDir = (req.body && req.body.profile_dir) || process.env.MEET_BOT_PROFILE_DIR || '';
+    if (!profileDir) {
+      return res.status(400).json({
+        error: 'No browser profile configured. Set MEET_BOT_PROFILE_DIR to a Chrome/Chromium profile that is signed in to Google Meet.',
+      });
+    }
+    if (!botDependenciesReady()) {
+      return res.status(503).json({
+        error: 'Playwright is not installed for the Meet bot. Run: cd bot && npm install && npx playwright install chromium',
+      });
+    }
+
+    studio.setBot(req.params.id, {
+      status: 'starting',
+      started_at: new Date().toISOString(),
+      ended_at: null,
+      error: null,
+    });
+
+    const out = path.join(STUDIO_DATA_DIR, 'uploads', `${req.params.id}-meet-transcript.json`);
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    const args = [
+      BOT_SCRIPT,
+      '--url',
+      url,
+      '--profile',
+      profileDir,
+      '--session-id',
+      req.params.id,
+      '--api-url',
+      `http://127.0.0.1:${PORT}`,
+      '--out',
+      out,
+      '--timeout',
+      String(process.env.MEET_BOT_TIMEOUT_SECONDS || 3600),
+    ];
+    if (process.env.MEET_BOT_HEADLESS === 'true') args.push('--headless');
+    if (process.env.STUDIO_BOT_TOKEN) args.push('--token', process.env.STUDIO_BOT_TOKEN);
+
+    const child = spawn(process.execPath, args, { env: process.env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let log = '';
+    child.stdout.on('data', (chunk) => { log += chunk.toString(); });
+    child.stderr.on('data', (chunk) => { log += chunk.toString(); });
+    child.on('error', (error) => {
+      activeBots.delete(req.params.id);
+      studio.setBot(req.params.id, { status: 'error', error: error.message });
+    });
+    child.on('exit', (code, signal) => {
+      activeBots.delete(req.params.id);
+      const ok = code === 0;
+      studio.setBot(req.params.id, {
+        status: ok ? 'ended' : 'error',
+        ended_at: new Date().toISOString(),
+        error: ok
+          ? null
+          : `Bot exited ${code || signal}${log ? `\n${log.slice(-2000)}` : ''}`,
+      });
+    });
+
+    activeBots.set(req.params.id, child);
+    res.status(202).json(studio.getSessionDetail(req.params.id));
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
+app.post('/api/studio/sessions/:id/stop', (req, res) => {
+  const child = activeBots.get(req.params.id);
+  if (!child) return res.status(404).json({ error: 'No running Meet bot for this session' });
+  child.kill('SIGTERM');
+  studio.setBot(req.params.id, { status: 'stopping' });
+  res.json({ success: true });
+});
+
+app.delete('/api/studio/sessions/:id', (req, res) => {
+  const child = activeBots.get(req.params.id);
+  if (child) {
+    child.kill('SIGTERM');
+    activeBots.delete(req.params.id);
+  }
+  const deleted = studio.deleteSession(req.params.id);
+  if (!deleted) return res.status(404).json({ error: 'Session not found' });
+  res.json({ success: true });
+});
+
+app.post('/api/studio/demo', async (req, res) => {
+  try {
+    res.status(202).json(await studio.createDemoSession());
+  } catch (error) {
+    studioError(res, error);
+  }
+});
+
 /* ----------------------------------- Health ---------------------------------- */
 
 app.get('/api/health', (req, res) => {
@@ -210,6 +491,7 @@ app.get('/api/health', (req, res) => {
     pwa: true,
     version: '1.0.0',
     supabase: Boolean(SUPABASE_URL && SUPABASE_KEY),
+    studio: true,
   });
 });
 

@@ -48,13 +48,34 @@ npm run test:desktop
 On a headless Linux machine, run it under a virtual display, e.g.
 `xvfb-run -a npm run test:desktop`.
 
+## Studio (server mode)
+
+The desktop UI includes the Studio recorder/transcript/summary/Q&A panel, but
+the pipeline runs on the Node server. From the repository root, in a second
+terminal:
+
+```bash
+npm start        # http://localhost:3000
+```
+
+Keep the desktop app running; its static server proxies `/api/studio/*` and
+`/api/health` to `http://127.0.0.1:3000`. Override the API URL with
+`STUDIO_API_URL` before starting the desktop app, e.g.
+`STUDIO_API_URL=http://127.0.0.1:3000 npm start`. Without that server, the
+Studio badge shows "server off" and meetings/notes still work.
+
+The Meet bot additionally needs `bot/node_modules` plus Chromium
+(`cd bot && npm install && npx playwright install chromium`) and a signed-in
+profile in `MEET_BOT_PROFILE_DIR`. See `../bot/README.md`.
+
 ## Data and scope
 
 - Meetings and notes are stored locally on that machine/profile. There is no
   cloud sync, backup, or migration to the Android APK or web app.
 - The Android APK and the web/PWA app are separate data stores.
-- The desktop app includes the app shell and assets; it does not need a server
-  or Supabase project.
+- The desktop app includes the app shell and assets; meetings/notes do not need
+  a server or Supabase project. Studio does need the Node server described
+  above (or a self-hosted Studio API via `STUDIO_API_URL`).
 - To use cloud data, use the web/PWA app with Supabase configured.
 
 ## Project files
