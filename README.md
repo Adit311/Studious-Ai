@@ -5,11 +5,15 @@ Join meetings, create notes, and record lectures. This is a cross-platform
 browser on **phone, tablet, laptop, desktop, and Chromebook**, and can be
 **installed** so it launches like a native app and works offline.
 
+This project is **open source** (MIT): fork it, self-host it, and build your own
+version. You need your own Supabase project for data.
+
 ## Run it
 
 ```bash
 npm install
-npm start          # http://localhost:3000
+cp .env.example .env   # then set SUPABASE_URL / SUPABASE_KEY
+npm start              # http://localhost:3000
 ```
 
 Required environment variables (Supabase):
@@ -67,3 +71,11 @@ edits still need one.
   detects iOS and shows the steps.
 - The service worker requires a secure context. Plain `http://` on a LAN IP
   will not support installation/offline caching.
+
+## Open source and license
+
+- MIT licensed — see [LICENSE](LICENSE).
+- Fork the public repo, run it with your own Supabase project, and self-host it
+  anywhere Node 18+ runs.
+- Keep real Supabase keys out of git (`.env` is git-ignored). Prefer the anon
+  key with Row Level Security enabled; never commit a `service_role` key.
