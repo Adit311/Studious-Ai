@@ -79,8 +79,10 @@ The desktop app is an Electron build of the same UI. It runs offline and stores
 meetings and notes locally on that machine; it does not sync with the Android
 APK or the web app.
 
-Download the latest build from the
-[v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1):
+Download the last complete desktop build from the
+[v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1).
+Newer desktop builds, once uploaded, appear on the repository's latest
+release instead.
 
 - `Studious-Ai-1.0.1.AppImage` — Linux (about 120 MB)
 - `Studious-Ai-1.0.1-win.zip` — Windows (about 147 MB); extract it and run
@@ -94,13 +96,19 @@ macOS apps, build from source with `npm run dist` (or use the web/PWA install).
 
 The current source version is **1.0.2**. The
 [desktop release workflow](/.github/workflows/upload-desktop-assets.yml)
-builds Linux/Windows/macOS x64/arm64 and uploads dynamic
-`Studious-Ai-1.0.2.*` assets to the GitHub release for tag `v1.0.2`; it does
-not hardcode a release ID or `1.0.1` asset names. Build/sign the artifacts
-before publishing the tag. The v1.0.1 assets above are the previous published
-build until v1.0.2 is uploaded. The Android v1.0.2 APK needs a rebuild
-(`cd android && ./gradlew assembleDebug`); the v1.0.1 APK remains the published
-debug build until then.
+builds Linux/Windows/macOS x64/arm64 and uploads assets named from
+`desktop/package.json` to the repository's latest GitHub release, resolved at
+runtime with the GitHub Releases `latest` endpoint; it does not hardcode a
+release ID, release tag, or asset version. The latest release version must
+match `desktop/package.json` before assets are uploaded. Re-runs use
+`gh release upload --clobber`, so duplicate asset names are overwritten instead
+of failing. Build/sign the artifacts first, then run the workflow manually from
+Actions. If no release exists, the workflow fails unless you enable its
+"Create release" input, which creates and publishes a release from the
+checked-out desktop version. The v1.0.1 assets above are the previous published
+build until the current version is released and uploaded. The Android v1.0.2
+APK needs a rebuild (`cd android && ./gradlew assembleDebug`); the v1.0.1 APK
+remains the published debug build until then.
 
 Electron apps bundle Chromium, so they are large. The Linux AppImage and
 Windows zip are portable; no installer is required for the zip.
@@ -192,11 +200,23 @@ to `http://127.0.0.1:3000` (override with `STUDIO_API_URL`).
 
 The current source version is **1.0.2** (`package.json`, `/api/health`, the UI
 footer, and the desktop build). The desktop workflow
-(`.github/workflows/upload-desktop-assets.yml`) builds v1.0.2 and uploads
-dynamic `Studious-Ai-1.0.2.*` assets to the GitHub release for tag `v1.0.2`
-using `gh release upload --clobber`; it no longer hardcodes release ID
-`506582256` or `1.0.1` asset names. Build/sign the artifacts before pushing
-the tag.
+(`.github/workflows/upload-desktop-assets.yml`) builds the current desktop
+version and uploads assets named from `desktop/package.json` to the
+repository's **latest GitHub release**, resolved at runtime with the GitHub
+Releases `latest` endpoint (`gh release view` with no tag shows the same
+release). It does not hardcode a release ID, release tag, or asset version. The
+latest release version must match `desktop/package.json` so names and contents
+stay aligned. Re-running the workflow overwrites same-named assets with
+`gh release upload --clobber`.
+
+To publish desktop assets, build/sign them if needed, then run the workflow
+manually from Actions -> "Upload desktop release assets" -> Run workflow. If no
+release exists, the workflow stops with actionable logs unless you enable the
+"Create release" input; when enabled it creates and publishes a release from
+the checked-out `desktop/package.json` version. If the latest release is an
+older version, publish a release for the current version first (or check out
+the matching source) so the workflow can target it. Build/sign the artifacts
+before publishing.
 
 The previous [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
 contains:

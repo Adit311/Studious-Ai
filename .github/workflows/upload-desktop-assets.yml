@@ -1,20 +1,26 @@
 name: Upload desktop release assets
 
-# Builds v1.0.2 and uploads its desktop assets to the GitHub release for v1.0.2.
-# Update VERSION/TAG together when publishing a new release.
+# Builds the desktop app and attaches its assets to the repository's LATEST
+# GitHub release. The release is resolved at runtime, so no release ID, tag, or
+# asset version is hardcoded here.
+#
+# Run manually from Actions -> "Upload desktop release assets" -> Run workflow.
+# If no release exists, the job stops with actionable logs unless the
+# "Create release" input is enabled; when enabled it creates and publishes a
+# release from the checked-out desktop/package.json version. If the latest
+# release is an older version, publish a release for the current version first
+# (or check out the matching source) so asset names and contents stay aligned.
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - 'v1.0.2'
+    inputs:
+      create_release:
+        description: 'Create and publish a latest release if none exists'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
-
-env:
-  VERSION: '1.0.2'
-  TAG: 'v1.0.2'
 
 jobs:
   upload:
@@ -28,6 +34,63 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Resolve version and latest release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CREATE_RELEASE: ${{ inputs.create_release }}
+        run: |
+          set -euo pipefail
+
+          root_version="$(node -p "require('./package.json').version")"
+          desktop_version="$(node -p "require('./desktop/package.json').version")"
+          if [ "$root_version" != "$desktop_version" ]; then
+            echo "::error::Version mismatch: root package.json is $root_version but desktop/package.json is $desktop_version."
+            echo "::error::Keep the root and desktop package manifests aligned before uploading desktop assets."
+            exit 1
+          fi
+          version="$desktop_version"
+          echo "Asset version: $version"
+          echo "asset_version=$version" >> "$GITHUB_OUTPUT"
+
+          # This is the same release as GET /repos/{owner}/{repo}/releases/latest.
+          if ! release_json="$(gh release view --json tagName,isDraft 2>&1)"; then
+            if printf '%s' "$release_json" | grep -Eiq 'HTTP 404|not found|no releases'; then
+              if [ "$CREATE_RELEASE" != "true" ]; then
+                echo "::error::No GitHub release exists for this repository, so there is no latest release to update."
+                echo "::error::Publish a release for tag v$version first, or re-run this workflow with 'Create release' enabled to create and publish one from desktop/package.json."
+                exit 1
+              fi
+              tag="v$version"
+              echo "No latest release found; creating and publishing $tag from desktop/package.json version $version"
+              gh release create "$tag" \
+                --title "Studious-Ai $version" \
+                --notes "Desktop release $version." \
+                --target "$GITHUB_SHA" \
+                --latest
+              echo "Created and published latest release: $tag"
+            else
+              echo "::error::Could not resolve the latest release: $release_json"
+              exit 1
+            fi
+          else
+            tag="$(printf '%s' "$release_json" | jq -r '.tagName')"
+            draft="$(printf '%s' "$release_json" | jq -r '.isDraft')"
+            if [ "$draft" = "true" ]; then
+              echo "::error::The latest release '$tag' is a draft. Publish it so it becomes the repository's latest release, then re-run this workflow."
+              exit 1
+            fi
+            echo "Resolved latest release: $tag"
+          fi
+
+          release_version="${tag#v}"
+          if [ "$release_version" != "$version" ]; then
+            echo "::error::Latest release '$tag' is version $release_version, but desktop/package.json is $version."
+            echo "::error::Publish a release for $version (or check out the matching source) before uploading assets so names and contents stay aligned."
+            exit 1
+          fi
+          echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Install desktop build tools
         working-directory: desktop
@@ -45,36 +108,72 @@ jobs:
         working-directory: desktop
         run: npx electron-builder --mac zip --publish never
 
+      - name: Stage macOS x64 asset
+        working-directory: desktop
+        run: |
+          set -euo pipefail
+          version="${{ steps.release.outputs.asset_version }}"
+          src="dist/Studious-Ai-${version}-mac.zip"
+          test -f "$src"
+          cp "$src" "dist/Studious-Ai-${version}-x64-mac.zip"
+
       - name: Build macOS arm64
         working-directory: desktop
         run: npx electron-builder --mac zip --arm64 --publish never
 
-      - name: Name x64 macOS asset
+      - name: Stage macOS arm64 asset
         working-directory: desktop
-        run: cp "dist/Studious-Ai-${VERSION}-mac.zip" "dist/Studious-Ai-${VERSION}-x64-mac.zip"
+        run: |
+          set -euo pipefail
+          version="${{ steps.release.outputs.asset_version }}"
+          src="dist/Studious-Ai-${version}-mac.zip"
+          test -f "$src"
+          cp "$src" "dist/Studious-Ai-${version}-arm64-mac.zip"
 
-      - name: Upload assets to release
+      - name: Upload assets to latest release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         working-directory: desktop
         run: |
           set -euo pipefail
-          gh release view "$TAG" >/dev/null 2>&1 || \
-            gh release create "$TAG" --title "Studious-Ai $VERSION" --notes "Desktop release $VERSION." --draft
+          version="${{ steps.release.outputs.asset_version }}"
+          tag="${{ steps.release.outputs.release_tag }}"
+          files=(
+            "dist/Studious-Ai-${version}.AppImage"
+            "dist/Studious-Ai-${version}-win.zip"
+            "dist/Studious-Ai-${version}-x64-mac.zip"
+            "dist/Studious-Ai-${version}-arm64-mac.zip"
+          )
 
-          for file in \
-            "dist/Studious-Ai-${VERSION}.AppImage" \
-            "dist/Studious-Ai-${VERSION}-win.zip" \
-            "dist/Studious-Ai-${VERSION}-x64-mac.zip" \
-            "dist/Studious-Ai-${VERSION}-arm64-mac.zip"
-          do
+          for file in "${files[@]}"; do
+            test -f "$file" || { echo "::error::Missing build artifact: $file"; exit 1; }
             name="$(basename "$file")"
             echo "Uploading $name ($(stat -c%s "$file") bytes)"
-            gh release upload "$TAG" "$file" --clobber
+            gh release upload "$tag" "$file" --clobber
           done
 
-      - name: List uploaded assets
+      - name: Verify and list uploaded assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        working-directory: desktop
         run: |
-          gh release view "$TAG" --json assets --jq '.assets[].name'
+          set -euo pipefail
+          version="${{ steps.release.outputs.asset_version }}"
+          tag="${{ steps.release.outputs.release_tag }}"
+          expected=(
+            "Studious-Ai-${version}.AppImage"
+            "Studious-Ai-${version}-win.zip"
+            "Studious-Ai-${version}-x64-mac.zip"
+            "Studious-Ai-${version}-arm64-mac.zip"
+          )
+          actual="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+
+          for name in "${expected[@]}"; do
+            if ! printf '%s\n' "$actual" | grep -Fxq "$name"; then
+              echo "::error::Expected asset '$name' is missing from release '$tag'."
+              exit 1
+            fi
+          done
+
+          echo "Latest release '$tag' contains:"
+          printf '%s\n' "$actual"
