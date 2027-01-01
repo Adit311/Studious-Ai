@@ -51,6 +51,26 @@ phone/tablet and allowing installs from that source (or use `adb install`).
 Debug builds are signed with the Android debug key; for distribution you would
 sign with your own key.
 
+If Google Play Protect shows "App scan recommended" or "Play Protect hasn't
+seen this app before", that is normal for a side-loaded/debug APK and is not
+caused by a bug in Studious-Ai. The app cannot suppress this Google/device
+check. To install, tap "More details", then "Install anyway" (or use "Scan
+app" and install after the scan). If you tapped "Don't install app", reopen
+the APK and choose "Install anyway".
+
+Make sure you are installing the `.apk` asset, not the source archive:
+`Studious-Ai-1.0.1-debug.apk` is the app; `Studious-Ai-main.zip` is source
+code for editing/rebuilding and cannot be installed as an app.
+
+With adb (USB debugging enabled) you can install/update directly and skip the
+installer prompt:
+
+  adb install Studious-Ai-1.0.1-debug.apk
+  adb install -r Studious-Ai-1.0.1-debug.apk   # update
+
+Disabling Play Protect is possible on some devices but reduces protection and
+is not recommended.
+
 ### Desktop (Windows, macOS, Linux)
 
 The desktop app is an Electron build of the same UI. It runs offline and stores
