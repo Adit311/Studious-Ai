@@ -1,12 +1,17 @@
 {
-  "name": "jha-ji-bot",
+  "name": "studious-ai",
   "version": "1.0.0",
-  "description": "Jha Ji AI Meeting Bot",
-  "main": "index.js",
+  "description": "Studious-Ai - Joins meetings, creates notes, and records lectures. Cross-platform PWA for phone, tablet, and PC.",
+  "main": "server.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node server.js",
+    "dev": "node server.js",
+    "gen:icons": "node scripts/gen-icons.mjs"
   },
   "engines": {
     "node": "18.x"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
   }
 }
