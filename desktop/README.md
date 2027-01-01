@@ -33,16 +33,18 @@ npx electron-builder --mac dmg
 ```
 
 The release workflow builds the current desktop version and uploads assets
-named from `desktop/package.json` to the repository's latest GitHub release,
-resolved at runtime; it does not hardcode a release ID, tag, or asset version.
-The latest release version must match `desktop/package.json`, and re-runs use
+named from `desktop/package.json` to the repository's current latest GitHub
+release, resolved at runtime; it does not hardcode a release ID, tag, or asset
+version. There is no tag/package version match: it replaces the assets on the
+existing latest release even when that release is older (for example `v1.0.1`
+while `desktop/package.json` is `1.0.2`). Re-runs use
 `gh release upload --clobber` to overwrite same-named assets. If no release
-exists, the workflow fails unless you enable its "Create release" input, which
-creates and publishes a release from the checked-out desktop version. If the
-latest release is an older version, publish a release for the current version
-first. All builds include `static-server.js` and the latest `../public` assets
-(run `npm run copy:web` after changing the UI). Build a single platform with
-the commands above.
+exists at all, the workflow fails unless you enable its "Create release" input,
+which creates and publishes a release from the checked-out desktop version. It
+does not require publishing a newer release first. All builds include
+`static-server.js` and the latest `../public` assets (run
+`npm run copy:web` after changing the UI). Build a single platform with the
+commands above.
 
 Run the automated offline/reload test:
 

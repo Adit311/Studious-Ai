@@ -7,9 +7,13 @@ name: Upload desktop release assets
 # Run manually from Actions -> "Upload desktop release assets" -> Run workflow.
 # If no release exists, the job stops with actionable logs unless the
 # "Create release" input is enabled; when enabled it creates and publishes a
-# release from the checked-out desktop/package.json version. If the latest
-# release is an older version, publish a release for the current version first
-# (or check out the matching source) so asset names and contents stay aligned.
+# release from the checked-out desktop/package.json version.
+#
+# The latest release is resolved at runtime. There is no tag/package version
+# match: assets are uploaded with --clobber to whatever the current latest
+# release is, so a re-run replaces existing assets even when the release tag is
+# older than desktop/package.json (for example v1.0.1 while the package is
+# 1.0.2). Asset file names still come from desktop/package.json.
 
 on:
   workflow_dispatch:
@@ -35,7 +39,7 @@ jobs:
         with:
           node-version: 20
 
-      - name: Resolve version and latest release
+      - name: Resolve desktop version and latest release
         id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -43,14 +47,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          root_version="$(node -p "require('./package.json').version")"
-          desktop_version="$(node -p "require('./desktop/package.json').version")"
-          if [ "$root_version" != "$desktop_version" ]; then
-            echo "::error::Version mismatch: root package.json is $root_version but desktop/package.json is $desktop_version."
-            echo "::error::Keep the root and desktop package manifests aligned before uploading desktop assets."
-            exit 1
-          fi
-          version="$desktop_version"
+          version="$(node -p "require('./desktop/package.json').version")"
           echo "Asset version: $version"
           echo "asset_version=$version" >> "$GITHUB_OUTPUT"
 
@@ -84,12 +81,7 @@ jobs:
             echo "Resolved latest release: $tag"
           fi
 
-          release_version="${tag#v}"
-          if [ "$release_version" != "$version" ]; then
-            echo "::error::Latest release '$tag' is version $release_version, but desktop/package.json is $version."
-            echo "::error::Publish a release for $version (or check out the matching source) before uploading assets so names and contents stay aligned."
-            exit 1
-          fi
+          echo "Latest release tag: $tag (asset names use desktop/package.json $version)"
           echo "release_tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Install desktop build tools

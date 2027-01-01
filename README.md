@@ -97,18 +97,21 @@ macOS apps, build from source with `npm run dist` (or use the web/PWA install).
 The current source version is **1.0.2**. The
 [desktop release workflow](/.github/workflows/upload-desktop-assets.yml)
 builds Linux/Windows/macOS x64/arm64 and uploads assets named from
-`desktop/package.json` to the repository's latest GitHub release, resolved at
-runtime with the GitHub Releases `latest` endpoint; it does not hardcode a
-release ID, release tag, or asset version. The latest release version must
-match `desktop/package.json` before assets are uploaded. Re-runs use
+`desktop/package.json` to the repository's current latest GitHub release,
+resolved at runtime with the GitHub Releases `latest` endpoint; it does not
+hardcode a release ID, release tag, or asset version. There is no
+tag/package version match: the workflow replaces the assets on the existing
+latest release even if that release is still older (for example `v1.0.1` while
+`desktop/package.json` is `1.0.2`). Re-runs use
 `gh release upload --clobber`, so duplicate asset names are overwritten instead
 of failing. Build/sign the artifacts first, then run the workflow manually from
-Actions. If no release exists, the workflow fails unless you enable its
+Actions. If no release exists at all, the workflow fails unless you enable its
 "Create release" input, which creates and publishes a release from the
-checked-out desktop version. The v1.0.1 assets above are the previous published
-build until the current version is released and uploaded. The Android v1.0.2
-APK needs a rebuild (`cd android && ./gradlew assembleDebug`); the v1.0.1 APK
-remains the published debug build until then.
+checked-out desktop version. Running it replaces the v1.0.1 assets above with
+the current desktop build (named from `desktop/package.json`) on the same
+latest release. The Android v1.0.2 APK needs a rebuild
+(`cd android && ./gradlew assembleDebug`); the v1.0.1 APK remains the published
+debug build until then.
 
 Electron apps bundle Chromium, so they are large. The Linux AppImage and
 Windows zip are portable; no installer is required for the zip.
@@ -202,21 +205,20 @@ The current source version is **1.0.2** (`package.json`, `/api/health`, the UI
 footer, and the desktop build). The desktop workflow
 (`.github/workflows/upload-desktop-assets.yml`) builds the current desktop
 version and uploads assets named from `desktop/package.json` to the
-repository's **latest GitHub release**, resolved at runtime with the GitHub
-Releases `latest` endpoint (`gh release view` with no tag shows the same
-release). It does not hardcode a release ID, release tag, or asset version. The
-latest release version must match `desktop/package.json` so names and contents
-stay aligned. Re-running the workflow overwrites same-named assets with
-`gh release upload --clobber`.
+repository's **current latest GitHub release**, resolved at runtime with the
+GitHub Releases `latest` endpoint (`gh release view` with no tag shows the same
+release). It does not hardcode a release ID, release tag, or asset version.
+There is no latest-release/package version match: the workflow updates the
+existing latest release even when its tag is older than `desktop/package.json`
+(e.g. `v1.0.1` with `1.0.2` sources), and re-runs overwrite same-named assets
+with `gh release upload --clobber`.
 
 To publish desktop assets, build/sign them if needed, then run the workflow
 manually from Actions -> "Upload desktop release assets" -> Run workflow. If no
-release exists, the workflow stops with actionable logs unless you enable the
-"Create release" input; when enabled it creates and publishes a release from
-the checked-out `desktop/package.json` version. If the latest release is an
-older version, publish a release for the current version first (or check out
-the matching source) so the workflow can target it. Build/sign the artifacts
-before publishing.
+release exists at all, the workflow stops with actionable logs unless you
+enable the "Create release" input; when enabled it creates and publishes a
+release from the checked-out `desktop/package.json` version. It does not require
+publishing a newer release first. Build/sign the artifacts before publishing.
 
 The previous [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
 contains:
