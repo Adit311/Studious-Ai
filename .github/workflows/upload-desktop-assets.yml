@@ -1,5 +1,8 @@
 name: Upload desktop release assets
 
+# Update RELEASE_ID and the 1.0.1 asset names when publishing a new release.
+# Trigger with a tag named trigger-desktop-assets or manually from Actions.
+
 on:
   workflow_dispatch:
   push:
@@ -29,9 +32,21 @@ jobs:
         working-directory: desktop
         run: npm run copy:web
 
-      - name: Build Linux AppImage and Windows zip
+      - name: Build Linux and Windows
         working-directory: desktop
         run: npx electron-builder --linux AppImage --win zip --publish never
+
+      - name: Build macOS x64
+        working-directory: desktop
+        run: npx electron-builder --mac zip --publish never
+
+      - name: Build macOS arm64
+        working-directory: desktop
+        run: npx electron-builder --mac zip --arm64 --publish never
+
+      - name: Name x64 macOS asset
+        working-directory: desktop
+        run: cp dist/Studious-Ai-1.0.1-mac.zip dist/Studious-Ai-1.0.1-x64-mac.zip
 
       - name: Upload assets to draft release
         env:
@@ -39,7 +54,12 @@ jobs:
         working-directory: desktop
         run: |
           set -euo pipefail
-          for file in dist/Studious-Ai-1.0.0.AppImage dist/Studious-Ai-1.0.0-win.zip; do
+          for file in \
+            dist/Studious-Ai-1.0.1.AppImage \
+            dist/Studious-Ai-1.0.1-win.zip \
+            dist/Studious-Ai-1.0.1-x64-mac.zip \
+            dist/Studious-Ai-1.0.1-arm64-mac.zip
+          do
             name="$(basename "$file")"
             echo "Uploading $name ($(stat -c%s "$file") bytes)"
             curl -fL --retry 3 -X POST \
@@ -47,7 +67,7 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -H "Content-Type: application/octet-stream" \
               --upload-file "$file" \
-              "https://uploads.github.com/repos/Adit311/Studious-Ai/releases/506542438/assets?name=$name"
+              "https://uploads.github.com/repos/Adit311/Studious-Ai/releases/506582256/assets?name=$name"
           done
 
       - name: List uploaded assets
@@ -56,5 +76,5 @@ jobs:
         run: |
           curl -fsS -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/Adit311/Studious-Ai/releases/506542438/assets?per_page=100" \
+            "https://api.github.com/repos/Adit311/Studious-Ai/releases/506582256/assets?per_page=100" \
             | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{for (const a of JSON.parse(d)) console.log(a.name, a.size, a.digest || '')})"

@@ -1,6 +1,6 @@
 {
   "name": "studious-ai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Studious-Ai - Joins meetings, creates notes, and records lectures. Cross-platform PWA for phone, tablet, and PC.",
   "license": "MIT",
   "main": "server.js",

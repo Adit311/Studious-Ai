@@ -45,8 +45,8 @@ cd android
 ```
 
 The debug APK is at `android/app/build/outputs/apk/debug/app-debug.apk`.
-The same build is attached to the [v1.0.0 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.0)
-as `Studious-Ai-debug.apk`. Install it by transferring the file to the
+The same build is attached to the [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
+as `Studious-Ai-1.0.1-debug.apk`. Install it by transferring the file to the
 phone/tablet and allowing installs from that source (or use `adb install`).
 Debug builds are signed with the Android debug key; for distribution you would
 sign with your own key.
@@ -58,14 +58,17 @@ meetings and notes locally on that machine; it does not sync with the Android
 APK or the web app.
 
 Download the latest build from the
-[v1.0.0 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.0):
+[v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1):
 
-- `Studious-Ai-1.0.0.AppImage` — Linux (about 120 MB)
-- `Studious-Ai-1.0.0-win.zip` — Windows (about 147 MB); extract it and run
+- `Studious-Ai-1.0.1.AppImage` — Linux (about 120 MB)
+- `Studious-Ai-1.0.1-win.zip` — Windows (about 147 MB); extract it and run
   `Studious-Ai.exe`
-- macOS: build from source with `npm run dist -- --mac zip` (or use the web/PWA
-  install); the prebuilt macOS app would need signing/notarization to avoid
-  Gatekeeper warnings.
+- `Studious-Ai-1.0.1-x64-mac.zip` — macOS Intel (about 116 MB)
+- `Studious-Ai-1.0.1-arm64-mac.zip` — macOS Apple Silicon (about 112 MB)
+
+All desktop builds are unsigned Electron builds; macOS Gatekeeper and Windows
+SmartScreen may warn on first run. For a universal build or signed/notarized
+macOS apps, build from source with `npm run dist` (or use the web/PWA install).
 
 Electron apps bundle Chromium, so they are large. The Linux AppImage and
 Windows zip are portable; no installer is required for the zip.
@@ -84,13 +87,15 @@ your own signing certificates, so Gatekeeper may block them on first run.
 
 ## Releases
 
-The [v1.0.0 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.0)
+The [v1.0.1 release](https://github.com/Adit311/Studious-Ai/releases/tag/v1.0.1)
 contains:
 
-- `Studious-Ai-debug.apk` — Android phone/tablet debug build (about 3.7 MB).
-- `Studious-Ai-1.0.0.AppImage` — Linux desktop (about 120 MB).
-- `Studious-Ai-1.0.0-win.zip` — Windows desktop (about 147 MB); extract it and
+- `Studious-Ai-1.0.1-debug.apk` — Android phone/tablet debug build (about 3.6 MB).
+- `Studious-Ai-1.0.1.AppImage` — Linux desktop (about 120 MB).
+- `Studious-Ai-1.0.1-win.zip` — Windows desktop (about 147 MB); extract it and
   run `Studious-Ai.exe`.
+- `Studious-Ai-1.0.1-x64-mac.zip` — macOS Intel desktop (about 116 MB).
+- `Studious-Ai-1.0.1-arm64-mac.zip` — macOS Apple Silicon desktop (about 112 MB).
 
 The source code, MIT license, and issue tracker are in the
 [repository](https://github.com/Adit311/Studious-Ai). Download the source

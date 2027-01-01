@@ -593,6 +593,33 @@
       justify-content: flex-end;
     }
 
+    @media (min-width: 720px) {
+      .app {
+        max-width: 900px;
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .app {
+        max-width: 1040px;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+
+      main {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+
+      main .card {
+        margin-bottom: 0;
+      }
+    }
+
     @media (max-width: 480px) {
       .form-row {
         grid-template-columns: 1fr;
@@ -743,7 +770,7 @@
     </main>
 
     <footer class="footer">
-      <span>Studious-Ai v1.0.0</span>
+      <span>Studious-Ai v1.0.1</span>
       <span>
         Installed app? Open it from your home screen / app launcher and it works offline.
       </span>

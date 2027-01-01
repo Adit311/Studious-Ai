@@ -32,9 +32,12 @@ npx electron-builder --mac zip
 npx electron-builder --mac dmg
 ```
 
-The release build used for v1.0.0 is `Studious-Ai-1.0.0.AppImage` (Linux) and
-`Studious-Ai-1.0.0-win.zip` (Windows). Both include `static-server.js` and the
-latest `../public` assets (run `npm run copy:web` after changing the UI).
+The release build used for v1.0.1 is `Studious-Ai-1.0.1.AppImage` (Linux),
+`Studious-Ai-1.0.1-win.zip` (Windows), `Studious-Ai-1.0.1-x64-mac.zip`
+(macOS Intel), and `Studious-Ai-1.0.1-arm64-mac.zip` (macOS Apple Silicon).
+All include `static-server.js` and the latest `../public` assets (run
+`npm run copy:web` after changing the UI). The release workflow builds and
+uploads all four; build a single platform with the commands above.
 
 Run the automated offline/reload test:
 
