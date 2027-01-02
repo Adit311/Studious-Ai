@@ -1,5 +1,219 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"/><title>Studious-Ai</title></head>
-<body><h1>Studious Ai</h1><script>const KEY='studious-ai:offline:v1';localStorage.setItem(KEY,localStorage.getItem(KEY)||'{"meetings":[],"notes":[]}');</script></body>
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>Studious Ai</title>
+<meta name="description" content="Join meetings, take notes, and record lectures."/>
+<link rel="manifest" href="/manifest.webmanifest"/>
+<style>
+:root{--bg:#0b1220;--text:#e8edf7;--muted:#9aa8bf;--card:rgba(255,255,255,.06);--border:rgba(255,255,255,.12);--accent:#6366f1}
+[data-theme="light"]{--bg:#f8fafc;--text:#0f172a;--muted:#55617a;--card:rgba(15,23,42,.04);--border:rgba(15,23,42,.12)}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{min-height:100dvh;font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text)}
+.shell{display:grid;grid-template-columns:260px 1fr;min-height:100dvh}
+.rail{display:none}
+.main{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px;text-align:center;min-height:100dvh}
+.mark{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#a855f7,#6366f1 50%,#3b82f6);box-shadow:0 0 60px rgba(99,102,241,.55);margin:0 auto 20px}
+h1{margin:0;font-size:clamp(28px,6vw,52px);background:linear-gradient(90deg,#a855f7,#6366f1,#3b82f6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--muted);margin:10px 0 22px}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.cta{padding:10px 18px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:14px}
+.cta:hover{border-color:#6366f1}
+.privacy{margin-top:22px;font-size:12px;color:var(--muted)}
+.bottomnav{display:none}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);padding:16px}
+.modal.open{display:flex}
+.modal .box{background:var(--bg);border:1px solid var(--border);border-radius:16px;padding:20px;max-width:460px;width:100%}
+.modal form{display:grid;gap:10px;margin-top:12px}
+.modal input,.modal select,.modal textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text)}
+.modal button[type=submit]{padding:10px;border-radius:10px;border:0;background:#6366f1;color:#fff;cursor:pointer}
+[hidden]{display:none!important}
+@media(min-width:960px){.rail{display:none}}
+@media(max-width:959px){.rail{display:block;position:fixed;left:0;top:0;bottom:0;width:64px;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:16px 0}.shell{grid-template-columns:64px 1fr}.main{padding-left:80px}}
+@media(max-width:719px){.rail{display:none}.shell{display:block}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;height:64px;align-items:center;justify-content:space-around;background:var(--bg);border-top:1px solid var(--border)}body{padding-bottom:64px}.main{padding-bottom:80px}}
+</style>
+</head>
+<body>
+<script>
+(function(){try{var t=localStorage.getItem('studious-ai:theme')||'system';var r=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;document.documentElement.setAttribute('data-theme',r);}catch(e){}})();
+</script>
+<div class="shell">
+  <aside class="rail" id="rail">
+    <button class="cta" data-view="home">⌂</button>
+    <button class="cta" data-view="meetings">✓</button>
+    <button class="cta" data-view="notes">✎</button>
+  </aside>
+  <aside class="rail" id="sidebar" style="display:block">
+    <div style="padding:16px;font-weight:600">Studious Ai</div>
+    <button class="cta" data-view="home">Home</button>
+    <button class="cta" data-view="meetings">Meetings</button>
+    <button class="cta" data-view="notes">Notes</button>
+    <div style="margin:16px;padding:0 16px">
+      <label for="themeSel" style="font-size:12px;color:var(--muted)">Theme</label>
+      <select id="themeSel"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System Default</option></select>
+    </div>
+  </aside>
+  <main class="main" id="main">
+    <div>
+      <div class="mark"></div>
+      <h1 id="viewTitle">Studious Ai</h1>
+      <p class="tag" id="viewTag">Join meetings, take notes, and record lectures.</p>
+      <div class="ctas" id="ctas">
+        <button class="cta" data-view="home">New Session</button>
+        <button class="cta" id="recordBtn">Record</button>
+        <button class="cta" data-view="meetings">Meetings</button>
+        <button class="cta" data-view="notes">Notes</button>
+        <button class="cta" id="themeBtn">Theme</button>
+      </div>
+      <p class="privacy">Your data stays on your device. Privacy first.</p>
+    </div>
+  </main>
+</div>
+<nav class="bottomnav" id="bottomnav">
+  <button class="cta" data-view="home">Home</button>
+  <button class="cta" data-view="meetings">Meetings</button>
+  <button class="cta" data-view="notes">Notes</button>
+  <button class="cta" id="themeBtn2">Theme</button>
+</nav>
+
+<div class="modal" id="meetingModal"><div class="box">
+  <h3>Add meeting</h3>
+  <form id="meetingForm">
+    <input id="meetingTitle" placeholder="Title" required/>
+    <input id="meetingTime" type="datetime-local" required/>
+    <input id="meetingUrl" placeholder="Meeting URL"/>
+    <label><input id="autoJoin" type="checkbox"/> Auto-join</label>
+    <button type="submit">Save</button>
+    <button type="button" class="cta" data-close="meetingModal">Cancel</button>
+  </form>
+  <p id="meetingError" hidden></p>
+</div></div>
+
+<div class="modal" id="noteModal"><div class="box">
+  <h3>New note</h3>
+  <form id="noteForm">
+    <select id="noteMeeting"><option value="">General</option></select>
+    <textarea id="noteContent" placeholder="Note" required></textarea>
+    <button type="submit">Save</button>
+    <button type="button" class="cta" data-close="noteModal">Cancel</button>
+  </form>
+  <p id="noteError" hidden></p>
+</div></div>
+
+<div class="modal" id="sessionModal"><div class="box">
+  <h3>New Session</h3>
+  <form id="sessionForm">
+    <input id="sessionTitle" placeholder="Session title" required/>
+    <input id="sessionPrompt" placeholder="Prompt"/>
+    <button type="submit">Start</button>
+    <button type="button" class="cta" data-close="sessionModal">Cancel</button>
+  </form>
+  <p id="sessionError" hidden></p>
+</div></div>
+
+<div class="modal" id="studioModal"><div class="box">
+  <h3>Studio</h3>
+  <form id="studioForm">
+    <select id="studioAction">
+      <option value="create">Create</option>
+      <option value="list">List</option>
+      <option value="upload">Upload</option>
+      <option value="transcribe">Transcribe</option>
+      <option value="summarize">Summarize</option>
+      <option value="qa">Q&amp;A</option>
+      <option value="status">Bot status</option>
+    </select>
+    <textarea id="studioBody" placeholder="Input (content/file/prompt)"></textarea>
+    <button type="submit">Run</button>
+    <button type="button" class="cta" data-close="studioModal">Close</button>
+  </form>
+  <pre id="studioOutput" style="white-space:pre-wrap;text-align:left;font-size:12px"></pre>
+  <p id="studioError" hidden></p>
+</div></div>
+
+<script>
+(function(){
+  var KEY='studious-ai:offline:v1';
+  var store=(()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{"meetings":[],"notes":[]}')}catch(e){return {meetings:[],notes:[]}}})();
+  function saveStore(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+  function $(s){return document.querySelector(s)}
+  async function api(path,opts){
+    opts=opts||{};
+    var headers={Accept:'application/json'};
+    if(opts.body)headers['Content-Type']='application/json';
+    Object.assign(headers,opts.headers||{});
+    var r=await fetch(path,Object.assign({},opts,{headers:headers}));
+    if(!r.ok){var m='Request failed ('+r.status+')';try{var j=await r.json();m=j.error||j.message||m}catch(e){}throw new Error(m)}
+    var t=await r.text();if(!t)return null;try{return JSON.parse(t)}catch(e){return t}
+  }
+  function setView(v){
+    document.querySelectorAll('[data-view]').forEach(function(b){b.style.borderColor=(b.dataset.view===v)?'#6366f1':'var(--border)'});
+    var t=$('#viewTitle'),g=$('#viewTag');
+    if(v==='meetings'){t.textContent='Meetings';g.textContent='Join and manage upcoming meetings.'}
+    else if(v==='notes'){t.textContent='Notes';g.textContent='Notes captured from meetings and sessions.'}
+    else{t.textContent='Studious Ai';g.textContent='Join meetings, take notes, and record lectures.'}
+  }
+  document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){setView(b.dataset.view)})});
+  $('#recordBtn').addEventListener('click',function(){alert('Recording available when a mic permission is granted.')});
+
+  var themeSel=$('#themeSel');
+  function applyTheme(v){localStorage.setItem('studious-ai:theme',v);var r=v==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):v;document.documentElement.setAttribute('data-theme',r)}
+  themeSel.value=localStorage.getItem('studious-ai:theme')||'system';
+  themeSel.addEventListener('change',function(e){applyTheme(e.target.value)});
+  function cycleTheme(){var order=['light','dark','system'];var cur=localStorage.getItem('studious-ai:theme')||'system';applyTheme(order[(order.indexOf(cur)+1)%order.length]);themeSel.value=localStorage.getItem('studious-ai:theme')}
+  $('#themeBtn').addEventListener('click',cycleTheme);
+  $('#themeBtn2').addEventListener('click',cycleTheme);
+
+  function openModal(id){$(id).classList.add('open')}
+  function closeModal(id){$(id).classList.remove('open')}
+  document.querySelectorAll('[data-close]').forEach(function(b){b.addEventListener('click',function(){closeModal('#'+b.dataset.close)})});
+  document.querySelectorAll('.cta').forEach(function(b){if(b.textContent==='Meetings')b.addEventListener('click',function(){openModal('#meetingModal')});if(b.textContent==='Notes')b.addEventListener('click',function(){openModal('#noteModal')});if(b.textContent==='New Session')b.addEventListener('click',function(){openModal('#sessionModal')});if(b.textContent==='Studio')b.addEventListener('click',function(){openModal('#studioModal')})});
+
+  // Load meetings and populate note select.
+  api('/api/meetings').then(function(d){store.meetings=Array.isArray(d)?d:store.meetings;saveStore();var sel=$('#noteMeeting');sel.innerHTML='<option value="">General</option>';store.meetings.sort(function(a,b){return new Date(a.meeting_time)-new Date(b.meeting_time)}).forEach(function(m){var o=document.createElement('option');o.value=m.id;o.textContent=(m.title||'Meeting')+' · '+(m.meeting_time||'');sel.appendChild(o)})}).catch(function(){});
+  api('/api/notes').then(function(d){store.notes=Array.isArray(d)?d:store.notes;saveStore()}).catch(function(){});
+
+  $('#meetingForm').addEventListener('submit',async function(e){
+    e.preventDefault();var err=$('#meetingError');err.hidden=true;
+    try{var p={title:$('#meetingTitle').value.trim(),meeting_time:new Date($('#meetingTime').value).toISOString(),auto_join:$('#autoJoin').checked};var u=$('#meetingUrl').value.trim();if(u)p.meeting_url=u;
+      await api('/api/meetings',{method:'POST',body:JSON.stringify(p)});
+      store.meetings.push(p);saveStore();$('#meetingForm').reset();closeModal('#meetingModal');setView('meetings');api('/api/meetings').then(function(d){store.meetings=Array.isArray(d)?d:store.meetings;saveStore()}).catch(function(){})}
+    catch(ex){err.textContent=ex.message;err.hidden=false}
+  });
+
+  $('#noteForm').addEventListener('submit',async function(e){
+    e.preventDefault();var err=$('#noteError');err.hidden=true;
+    try{var p={content:$('#noteContent').value.trim()};var m=$('#noteMeeting').value;if(m)p.meeting_id=m;
+      await api('/api/notes',{method:'POST',body:JSON.stringify(p)});
+      store.notes.push(p);saveStore();$('#noteForm').reset();closeModal('#noteModal');api('/api/notes').then(function(d){store.notes=Array.isArray(d)?d:store.notes;saveStore()}).catch(function(){})}
+    catch(ex){err.textContent=ex.message;err.hidden=false}
+  });
+
+  $('#sessionForm').addEventListener('submit',async function(e){
+    e.preventDefault();var err=$('#sessionError');err.hidden=true;
+    try{var p={title:$('#sessionTitle').value.trim(),prompt:$('#sessionPrompt').value.trim()};
+      await api('/api/studio/create',{method:'POST',body:JSON.stringify(p)});
+      closeModal('#sessionModal')}
+    catch(ex){err.textContent=ex.message;err.hidden=false}
+  });
+
+  $('#studioForm').addEventListener('submit',async function(e){
+    e.preventDefault();var err=$('#studioError');err.hidden=true;
+    var action=$('#studioAction').value,body=$('#studioBody').value.trim();
+    try{
+      var path='/api/studio/'+action,opts={method:'POST'};
+      if(action==='upload')opts.body=JSON.stringify({file:body});
+      else opts.body=JSON.stringify(action==='list'?{}:{prompt:body,content:body,q:body});
+      if(action==='status')opts={method:'GET'};
+      var out=await api(path,opts);
+      $('#studioOutput').textContent=JSON.stringify(out,null,2);
+      closeModal('#studioModal')
+    }catch(ex){err.textContent=ex.message;err.hidden=false}
+  });
+
+  setView('home');
+})();
+</script>
+</body>
 </html>
