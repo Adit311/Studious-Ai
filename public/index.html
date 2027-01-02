@@ -29,6 +29,16 @@ h1{margin:0;font-size:clamp(28px,6vw,52px);background:linear-gradient(90deg,#a85
 .modal input,.modal select,.modal textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text)}
 .modal button[type=submit]{padding:10px;border-radius:10px;border:0;background:#6366f1;color:#fff;cursor:pointer}
 [hidden]{display:none!important}
+html.gate-locked .shell,html.gate-locked .bottomnav{visibility:hidden}
+#setupGate{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:1000;padding:20px}
+#setupGate[hidden]{display:none}
+.gateBox{max-width:440px;width:100%;text-align:center}
+.gateBox .mark{width:72px;height:72px;margin:0 auto 16px}
+.gateBox .ctas{justify-content:stretch;flex-direction:column}
+.gateBox input,.gateBox select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);margin:6px 0}
+.gateBox label{font-size:12px;color:var(--muted);text-align:left}
+.gateStatus{font-size:12px;color:var(--muted);margin-top:10px;min-height:16px}
+#settingsModal .box{text-align:left}
 @media(min-width:960px){.rail{display:none}}
 @media(max-width:959px){.rail{display:block;position:fixed;left:0;top:0;bottom:0;width:64px;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;align-items:center;padding:16px 0}.shell{grid-template-columns:64px 1fr}.main{padding-left:80px}}
 @media(max-width:719px){.rail{display:none}.shell{display:block}.bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;height:64px;align-items:center;justify-content:space-around;background:var(--bg);border-top:1px solid var(--border)}body{padding-bottom:64px}.main{padding-bottom:80px}}
@@ -38,6 +48,39 @@ h1{margin:0;font-size:clamp(28px,6vw,52px);background:linear-gradient(90deg,#a85
 <script>
 (function(){try{var t=localStorage.getItem('studious-ai:theme')||'system';var r=t==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;document.documentElement.setAttribute('data-theme',r);}catch(e){}})();
 </script>
+<script>
+(function(){try{
+  var cfg=JSON.parse(localStorage.getItem('studious-ai:api-config')||'null');
+  if(!cfg)document.documentElement.classList.add('gate-locked');
+  else document.documentElement.classList.remove('gate-locked');
+}catch(e){document.documentElement.classList.add('gate-locked')}})();
+</script>
+<div id="setupGate" hidden>
+  <div class="gateBox">
+    <div class="mark"></div>
+    <h1>Studious Ai</h1>
+    <p class="tag">Configure an AI provider or continue offline.</p>
+    <label>Provider
+      <select id="gateProvider">
+        <option value="groq">Groq (Free Tier - Recommended)</option>
+        <option value="gemini">Google Gemini (Free Tier)</option>
+        <option value="ollama">Ollama (Local URL)</option>
+        <option value="offline">Offline Fallback</option>
+      </select>
+    </label>
+    <label id="gateKeyLabel" for="gateKey">API key
+      <input id="gateKey" type="password" autocomplete="off" placeholder="Your API key"/>
+    </label>
+    <label id="gateUrlLabel" for="gateUrl" hidden>Ollama base URL
+      <input id="gateUrl" type="url" placeholder="http://localhost:11434"/>
+    </label>
+    <div class="ctas">
+      <button class="cta" id="gateSave">Test &amp; Save</button>
+      <button class="cta" id="gateOffline">Continue Offline</button>
+    </div>
+    <div class="gateStatus" id="gateStatus"></div>
+  </div>
+</div>
 <div class="shell">
   <aside class="rail" id="rail">
     <button class="cta" data-view="home">⌂</button>
@@ -50,6 +93,7 @@ h1{margin:0;font-size:clamp(28px,6vw,52px);background:linear-gradient(90deg,#a85
     <button class="cta" data-view="meetings">Meetings</button>
     <button class="cta" data-view="notes">Notes</button>
     <div style="margin:16px;padding:0 16px">
+      <button class="cta" id="settingsBtn" style="width:100%;margin-bottom:10px">Settings</button>
       <label for="themeSel" style="font-size:12px;color:var(--muted)">Theme</label>
       <select id="themeSel"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System Default</option></select>
     </div>
@@ -212,6 +256,42 @@ h1{margin:0;font-size:clamp(28px,6vw,52px);background:linear-gradient(90deg,#a85
     }catch(ex){err.textContent=ex.message;err.hidden=false}
   });
 
+  function showGate(){document.getElementById('setupGate').hidden=false;document.documentElement.classList.add('gate-locked')}
+  function hideGate(){document.getElementById('setupGate').hidden=true;document.documentElement.classList.remove('gate-locked')}
+  function providerCfg(){try{return JSON.parse(localStorage.getItem(CFG)||'null')}catch(e){return null}}
+  async function checkGate(){
+    if(providerCfg()){hideGate();return}
+    try{
+      var r=await fetch('/api/health',{cache:'no-store'});
+      if(r.ok){var j=await r.json();if(j&&(j.provider||j.configured||j.ai)){hideGate();return}}
+    }catch(e){}
+    showGate();
+  }
+  $('#gateSave').addEventListener('click',async function(){
+    var status=$('#gateStatus');status.textContent='Checking…';
+    var provider=$('#gateProvider').value;
+    if(provider==='offline'){localStorage.setItem(CFG,JSON.stringify({provider:'offline',savedAt:new Date().toISOString()}));hideGate();return}
+    var key=$('#gateKey').value.trim();
+    if(provider!=='ollama'&&!key){status.textContent='Enter an API key.';return}
+    if(provider==='ollama'&&!$('#gateUrl').value.trim()){status.textContent='Enter the Ollama base URL.';return}
+    if(provider==='groq'&&!key.startsWith('gsk_')){status.textContent='Groq keys usually start with gsk_.';return}
+    if(provider==='gemini'&&!key.startsWith('AIza')){status.textContent='Gemini keys usually start with AIza.';return}
+    localStorage.setItem(CFG,JSON.stringify({provider:provider,apiKey:key,baseUrl:$('#gateUrl').value.trim(),savedAt:new Date().toISOString()}));
+    status.textContent='Saved. Opening app…';hideGate();
+  });
+  $('#gateOffline').addEventListener('click',function(){
+    localStorage.setItem(CFG,JSON.stringify({provider:'offline',savedAt:new Date().toISOString()}));
+    hideGate();
+  });
+  $('#settingsChange').addEventListener('click',function(){showGate()});
+  $('#settingsClear').addEventListener('click',function(){
+    try{localStorage.removeItem(CFG)}catch(e){}
+    $('#settingsProvider').textContent='No provider configured';
+    closeModal('#settingsModal');
+  });
+  document.querySelectorAll('.cta').forEach(function(b){if(b.textContent==='Settings')b.addEventListener('click',function(){var c=providerCfg();$('#settingsProvider').textContent=c&&c.provider?('Provider: '+c.provider+(c.apiKey?' (key saved)':'')):'Not configured';openModal('#settingsModal')})});
+
+  checkGate();
   setView('home');
 })();
 </script>
