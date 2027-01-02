@@ -91,7 +91,12 @@ html.gate-locked .shell,html.gate-locked .bottomnav{visibility:hidden}
     <div style="padding:16px;font-weight:600">Studious Ai</div>
     <button class="cta" data-view="home">Home</button>
     <button class="cta" data-view="meetings">Meetings</button>
+        <button class="cta" data-view="home">Home</button>
+    <button class="cta" data-view="meetings">Meetings</button>
     <button class="cta" data-view="notes">Notes</button>
+    <button class="cta" data-view="memory">Memory</button>
+    <button class="cta" data-view="reminders">Reminders</button>
+    <button class="cta" data-view="plan">Day Plan</button>
     <div style="margin:16px;padding:0 16px">
       <button class="cta" id="settingsBtn" style="width:100%;margin-bottom:10px">Settings</button>
       <label for="themeSel" style="font-size:12px;color:var(--muted)">Theme</label>
@@ -110,7 +115,8 @@ html.gate-locked .shell,html.gate-locked .bottomnav{visibility:hidden}
         <button class="cta" data-view="notes">Notes</button>
         <button class="cta" id="themeBtn">Theme</button>
       </div>
-      <p class="privacy">Your data stays on your device. Privacy first.</p>
+            <p class="privacy">Your data stays on your device. Privacy first.</p>
+      <div id="viewPanel" hidden></div>
     </div>
   </main>
 </div>
@@ -191,12 +197,34 @@ html.gate-locked .shell,html.gate-locked .bottomnav{visibility:hidden}
     if(!r.ok){var m='Request failed ('+r.status+')';try{var j=await r.json();m=j.error||j.message||m}catch(e){}throw new Error(m)}
     var t=await r.text();if(!t)return null;try{return JSON.parse(t)}catch(e){return t}
   }
+  async function renderView(v){
+    var panel=$('#viewPanel');
+    if(v==='memory'||v==='reminders'||v==='plan'){panel.hidden=false}else{panel.hidden=true;return}
+    panel.innerHTML='<h3 style="margin:0 0 10px">'+(v==='memory'?'Memory Chat':v==='reminders'?'Reminders':'Day Plan')+'</h3>';
+    if(v==='memory'){
+      panel.innerHTML+='<textarea id="memQuery" placeholder="Ask memory…" style="width:100%;min-height:70px;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text)"></textarea><div class="ctas" style="margin:8px 0"><button class="cta" id="memBtn">Retrieve</button></div><div id="memOut" style="text-align:left;font-size:13px"></div>';
+      $('#memBtn').addEventListener('click',async function(){
+        var q=$('#memQuery').value.trim();var out=$('#memOut');out.textContent='Searching…';
+        try{var r=await api('/api/memory/retrieve',{method:'POST',body:JSON.stringify({query:q,limit:5})});out.textContent=(r.results||[]).map(function(x){return '• '+x.text.slice(0,200)+' — source: '+(x.citation&&x.citation.sessionId||'general')}).join('\n')||'No matches.';}catch(e){out.textContent=e.message}
+      });
+    } else if(v==='reminders'){
+      panel.innerHTML+='<div id="remOut" style="text-align:left;font-size:13px">Loading…</div>';
+      try{var r=await api('/api/reminders');$('#remOut').textContent=(r||[]).map(function(x){return '• ['+x.type+'] '+x.title+(x.due_date?' — '+x.due_date:'')+' (session: '+(x.source_session_id||'general')+')'}).join('\n')||'No reminders.';}catch(e){$('#remOut').textContent=e.message}
+    } else {
+      panel.innerHTML+='<div id="planOut" style="text-align:left;font-size:13px">Loading…</div>';
+      try{var r=await api('/api/planner/today');$('#planOut').textContent=(r.suggestedPlan||[]).join('\n');}catch(e){$('#planOut').textContent=e.message}
+    }
+  }
   function setView(v){
     document.querySelectorAll('[data-view]').forEach(function(b){b.style.borderColor=(b.dataset.view===v)?'#6366f1':'var(--border)'});
     var t=$('#viewTitle'),g=$('#viewTag');
     if(v==='meetings'){t.textContent='Meetings';g.textContent='Join and manage upcoming meetings.'}
     else if(v==='notes'){t.textContent='Notes';g.textContent='Notes captured from meetings and sessions.'}
+    else if(v==='memory'){t.textContent='Memory Chat';g.textContent='Retrieved transcript memory with source citations.';renderView(v);return}
+    else if(v==='reminders'){t.textContent='Reminders';g.textContent='Extracted actions and reminders.';renderView(v);return}
+    else if(v==='plan'){t.textContent='Day Plan';g.textContent='Meetings, reminders, and recent memory.';renderView(v);return}
     else{t.textContent='Studious Ai';g.textContent='Join meetings, take notes, and record lectures.'}
+    $('#viewPanel').hidden=true;
   }
   document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){setView(b.dataset.view)})});
   $('#recordBtn').addEventListener('click',function(){alert('Recording available when a mic permission is granted.')});

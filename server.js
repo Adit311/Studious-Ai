@@ -213,6 +213,119 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+const memory = require('./lib/memory');
+const actions = require('./lib/actions');
+
+/* --------------------------------- Memory --------------------------------- */
+
+app.post('/api/memory/retrieve', (req, res) => {
+  try {
+    const query = req.body && typeof req.body.query === 'string' ? req.body.query : '';
+    const limit = Number(req.body && req.body.limit) || 5;
+    res.json({ query, results: memory.retrieveMemory(query, Math.max(1, Math.min(20, limit))) });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/* -------------------------------- Reminders -------------------------------- */
+
+app.get('/api/reminders', (_req, res) => {
+  res.json(actions.listReminders());
+});
+
+app.post('/api/reminders', (req, res) => {
+  try {
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ error: 'Expected a JSON object' });
+    }
+    const type = ['homework', 'classwork', 'reminder', 'deadline'].includes(req.body.type)
+      ? req.body.type
+      : 'reminder';
+    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
+    if (!title) return res.status(400).json({ error: 'title is required' });
+    const record = actions.normalizeAction({
+      type,
+      title,
+      due_date: req.body.due_date || null,
+      source_session_id: req.body.source_session_id || null,
+      quote: req.body.quote || '',
+    }, req.body.source_session_id || null);
+    record.id = 'act_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    const items = actions.read();
+    items.push(record);
+    actions.write(items);
+    res.status(201).json(record);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.patch('/api/reminders/:id', (req, res) => {
+  try {
+    const updated = actions.updateReminder(req.params.id, req.body || {});
+    if (!updated) return res.status(404).json({ error: 'Not found' });
+    res.json(updated);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.delete('/api/reminders/:id', (req, res) => {
+  try {
+    if (!actions.deleteReminder(req.params.id)) return res.status(404).json({ error: 'Not found' });
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+/* ---------------------------------- Planner -------------------------------- */
+
+app.get('/api/planner/today', async (_req, res) => {
+  try {
+    let meetings = [];
+    try {
+      const rows = await supabaseRequest('/rest/v1/meeting_preferences?order=meeting_time.asc');
+      meetings = asArray(rows);
+    } catch {
+      meetings = [];
+    }
+
+    const reminders = actions.listReminders().filter((item) => !item.done);
+    const recent = memory.read().slice(-5).map((item) => ({
+      id: item.id,
+      title: item.title,
+      text: item.text.slice(0, 240),
+      sessionId: item.sessionId,
+      createdAt: item.createdAt,
+    }));
+
+    const today = new Date().toISOString().slice(0, 10);
+    const upcomingMeetings = meetings
+      .filter((m) => m.meeting_time && new Date(m.meeting_time) >= new Date(today))
+      .sort((a, b) => new Date(a.meeting_time) - new Date(b.meeting_time))
+      .slice(0, 10);
+    const dueReminders = reminders
+      .filter((r) => !r.due_date || r.due_date >= today)
+      .slice(0, 10);
+
+    res.json({
+      date: today,
+      meetings: upcomingMeetings,
+      reminders: dueReminders,
+      memory: recent,
+      suggestedPlan: [
+        ...upcomingMeetings.map((m) => 'Meeting: ' + (m.title || 'Meeting') + ' at ' + m.meeting_time),
+        ...dueReminders.map((r) => (r.type === 'homework' ? 'Study' : 'Reminder') + ': ' + r.title),
+        'Review recent memory and open one focused session.',
+      ],
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Unknown API route.
 app.use('/api', (req, res) => {
   res.status(404).json({ error: 'Not found' });
